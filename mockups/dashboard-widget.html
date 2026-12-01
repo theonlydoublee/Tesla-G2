@@ -7,11 +7,10 @@
   <style>
     :root {
       --green: #5dff72;
-      --green-dim: rgba(80, 190, 96, 0.42);
       --ink: #e8e8e8;
       --muted: #9a9a9a;
       --page: #101010;
-      --scale: 1.55;
+      --scale: 1.42;
     }
 
     * { box-sizing: border-box; }
@@ -21,7 +20,7 @@
       background: var(--page);
       color: var(--ink);
       font-family: Inter, "Noto Sans", sans-serif;
-      padding: 36px 40px 64px;
+      padding: 32px 40px 64px;
     }
 
     h1 {
@@ -32,8 +31,8 @@
     }
 
     .lede {
-      margin: 0 0 28px;
-      max-width: 720px;
+      margin: 0 0 22px;
+      max-width: 740px;
       color: var(--muted);
       font-size: 14px;
       line-height: 1.45;
@@ -42,23 +41,19 @@
     .pair {
       display: flex;
       flex-wrap: wrap;
-      gap: 36px 48px;
+      gap: 28px 40px;
       align-items: flex-start;
+      margin-top: 28px;
     }
 
-    figure {
-      margin: 0;
-    }
+    figure { margin: 0; }
 
-    figcaption {
-      margin-bottom: 10px;
-    }
+    figcaption { margin-bottom: 8px; }
 
     figcaption strong {
       display: block;
       font-size: 14px;
       font-weight: 600;
-      letter-spacing: -0.01em;
     }
 
     figcaption span {
@@ -75,7 +70,6 @@
       overflow: hidden;
     }
 
-    /* Native G2 canvas: 576 × 288. White-in-design reads as this green on the glasses. */
     .screen {
       width: 576px;
       height: 288px;
@@ -89,7 +83,10 @@
       transform: scale(var(--scale));
       transform-origin: top left;
       -webkit-font-smoothing: antialiased;
+      cursor: pointer;
     }
+
+    .screen.is-frozen { cursor: default; }
 
     .status {
       position: absolute;
@@ -97,18 +94,25 @@
       top: 0;
       width: 214px;
       height: 288px;
+      transition: opacity 0.4s ease, transform 0.5s ease;
     }
+
+    .is-expanded .status {
+      opacity: 0;
+      transform: translateX(-28px);
+    }
+
+    .is-frozen.is-expanded .status { transition: none; }
 
     .status-top,
     .status-bottom {
       position: absolute;
       left: 14px;
-      right: 10px;
+      right: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 15px;
-      letter-spacing: 0.01em;
     }
 
     .status-top { top: 12px; }
@@ -123,35 +127,29 @@
     .clock {
       position: absolute;
       left: 0;
-      right: 18px;
-      top: 48px;
+      right: 22px;
+      top: 46px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
     }
 
-    .digit {
-      width: 50px;
-      height: 82px;
-      display: block;
-    }
-
-    .digit-pair {
-      display: flex;
-      gap: 8px;
-    }
+    .digit { width: 50px; height: 82px; display: block; }
+    .digit-pair { display: flex; gap: 8px; }
 
     .pager {
       position: absolute;
-      left: 206px;
+      left: 204px;
       top: 50%;
       transform: translateY(-50%);
       display: flex;
       flex-direction: column;
       gap: 5px;
+      transition: opacity 0.3s ease;
     }
 
+    .is-expanded .pager { opacity: 0; }
     .pager i {
       width: 3px;
       height: 3px;
@@ -160,120 +158,204 @@
       display: block;
     }
 
-    /* Compact card: the right-hand dashboard box. */
-    .card {
+    .widget {
       position: absolute;
-      left: 222px;
-      top: 4px;
-      width: 350px;
-      height: 280px;
+      left: 220px;
+      top: 8px;
+      width: 348px;
+      height: 272px;
       border: 1.5px solid var(--green);
-      border-radius: 10px;
-      padding: 14px 14px 14px 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .item {
-      display: grid;
-      grid-template-columns: 16px minmax(0, 1fr) auto;
-      column-gap: 7px;
-      row-gap: 3px;
-      align-items: baseline;
-      font-size: 15px;
-      line-height: 1.15;
-      letter-spacing: 0.005em;
-    }
-
-    .item .mark,
-    .full-copy .mark {
-      grid-row: 1 / span 2;
-      align-self: start;
-      margin-top: 1px;
-      width: 13px;
-      height: 13px;
-      display: block;
-    }
-
-    .item .sub,
-    .item .subval {
-      font-size: 14px;
-    }
-
-    .item .val,
-    .item .subval {
-      text-align: right;
-      padding-left: 8px;
-    }
-
-    .item .name,
-    .item .sub {
+      border-radius: 12px;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      transition: left 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                  width 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                  top 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                  height 0.55s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* Expanded card: same border, full canvas. */
-    .full {
+    .is-expanded .widget {
+      left: 6px;
+      top: 6px;
+      width: 564px;
+      height: 276px;
+    }
+
+    .is-frozen .widget,
+    .is-frozen .status,
+    .is-frozen .face { transition: none; }
+
+    .face {
       position: absolute;
-      left: 4px;
-      top: 4px;
-      width: 568px;
-      height: 280px;
-      border: 1.5px solid var(--green);
-      border-radius: 10px;
-      padding: 8px 16px 8px 14px;
+      inset: 0;
+      padding: 14px 16px 12px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
     }
 
-    .full-row {
-      display: grid;
-      grid-template-columns: 196px 1fr 108px;
-      gap: 8px;
+    .face-full {
+      opacity: 0;
+      padding: 14px 20px 12px;
+    }
+
+    .is-expanded .face-compact { opacity: 0; }
+    .is-expanded .face-full { opacity: 1; }
+
+    .screen:not(.is-frozen) .face-compact {
+      transition: opacity 0.28s ease;
+    }
+    .screen:not(.is-frozen) .face-full {
+      transition: opacity 0.35s ease 0.18s;
+    }
+    .screen:not(.is-frozen):not(.is-expanded) .face-full {
+      transition: opacity 0.2s ease;
+    }
+
+    .who {
+      display: flex;
       align-items: center;
-      min-height: 72px;
+      justify-content: space-between;
+      font-size: 15px;
+      letter-spacing: 0.01em;
     }
 
-    .full-copy {
+    .who .lock {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+    }
+
+    .hero {
+      margin-top: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pct {
+      font-size: 54px;
+      line-height: 0.85;
+      font-weight: 520;
+      letter-spacing: -0.03em;
+    }
+
+    .miles {
+      text-align: right;
+      padding-bottom: 4px;
+    }
+
+    .miles b {
+      display: block;
+      font-size: 22px;
+      font-weight: 520;
+      letter-spacing: -0.02em;
+    }
+
+    .miles span,
+    .kicker {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .bar-wrap { margin-top: 12px; }
+
+    .bar {
+      position: relative;
+      height: 10px;
+      border: 1.5px solid var(--green);
+      border-radius: 2px;
+    }
+
+    .bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 64%;
+      background: var(--green);
+    }
+
+    .bar-limit {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      left: 80%;
+      width: 1.5px;
+      background: var(--green);
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 12px;
+    }
+
+    .facts {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding-top: 12px;
+    }
+
+    .fact {
       display: grid;
       grid-template-columns: 16px minmax(0, 1fr);
-      column-gap: 7px;
-      row-gap: 3px;
-      font-size: 15px;
-      line-height: 1.15;
-    }
-
-    .full-copy .sub {
+      column-gap: 6px;
+      row-gap: 1px;
+      align-items: center;
       font-size: 13.5px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      line-height: 1.2;
     }
 
-    .spark {
-      width: 100%;
-      height: 54px;
+    .fact svg {
+      grid-row: 1 / span 2;
+      width: 15px;
+      height: 15px;
+    }
+
+    .fact .dim { font-size: 12px; }
+
+    .full-hero {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat b {
       display: block;
+      font-size: 40px;
+      font-weight: 520;
+      letter-spacing: -0.03em;
+      line-height: 0.95;
     }
 
-    .full-val {
-      text-align: right;
-      font-size: 15px;
-      line-height: 1.25;
-    }
-
-    .full-val .subval {
+    .stat span {
       display: block;
       margin-top: 3px;
-      font-size: 14px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
     }
 
+    .face-full .bar-wrap { margin-top: 14px; }
+
+    .face-full .facts {
+      margin-top: 18px;
+      padding-top: 0;
+      gap: 10px;
+    }
+
+    .face-full .fact { font-size: 15px; }
+    .face-full .fact .dim { font-size: 13px; }
+
     .notes {
-      margin-top: 28px;
-      max-width: 720px;
+      margin-top: 26px;
+      max-width: 740px;
       color: var(--muted);
       font-size: 13px;
       line-height: 1.5;
@@ -285,167 +367,233 @@
 <body>
   <h1>Tesla dashboard widget</h1>
   <p class="lede">
-    Even G2 dashboard, drawn at the native 576 × 288 canvas. Sample car: Model Y, charging at home with climate on. Units follow the glasses imperial preference.
+    A car card for the Even G2 dashboard. The compact card leads with battery and range. Expanding it keeps that number and opens the cabin and charge detail. Sample car: Model Y, charging at home, imperial units. Click the live display to expand or collapse.
   </p>
+
+  <figure>
+    <figcaption>
+      <strong>Live</strong>
+      <span>The box grows across the screen. The clock steps aside. Click to hold a state.</span>
+    </figcaption>
+    <div class="frame">
+      <div class="screen" id="live"></div>
+    </div>
+  </figure>
 
   <div class="pair">
     <figure>
       <figcaption>
-        <strong>Dashboard · compact</strong>
-        <span>Right-hand box. Name, battery, where it sits, and that it is charging.</span>
+        <strong>Dashboard</strong>
+        <span>Battery first, then where the car is, the cabin, and the charge.</span>
       </figcaption>
       <div class="frame">
-        <div class="screen" id="compact">
-          <div class="status">
-            <div class="status-top">
-              <span>Mon 11/30</span>
-              <svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true">
-                <rect x="0.75" y="0.75" width="18" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
-                <rect x="2.2" y="2.2" width="12.2" height="7.6" rx="0.6" fill="currentColor"/>
-                <rect x="19.4" y="3.4" width="1.8" height="5.2" rx="0.6" fill="currentColor"/>
-              </svg>
-            </div>
-            <div class="clock" aria-label="9:51">
-              <div class="digit-pair">
-                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
-                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
-                    <path d="M13 8 H39"/><path d="M43 13 V37"/><path d="M43 49 V73"/>
-                    <path d="M13 78 H39"/><path d="M9 49 V73"/><path d="M9 13 V37"/>
-                  </g>
-                </svg>
-                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
-                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
-                    <path d="M13 8 H39"/><path d="M43 13 V37"/><path d="M43 49 V73"/>
-                    <path d="M13 78 H39"/><path d="M9 13 V37"/><path d="M13 43 H39"/>
-                  </g>
-                </svg>
-              </div>
-              <div class="digit-pair">
-                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
-                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
-                    <path d="M13 8 H39"/><path d="M43 49 V73"/><path d="M13 78 H39"/>
-                    <path d="M9 13 V37"/><path d="M13 43 H39"/>
-                  </g>
-                </svg>
-                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
-                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
-                    <path d="M43 13 V37"/><path d="M43 49 V73"/>
-                  </g>
-                </svg>
-              </div>
-            </div>
-            <div class="status-bottom">
-              <span class="chip">
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <path fill="currentColor" d="M7.2 1.2a5.2 5.2 0 1 0 4.6 7.6 4.1 4.1 0 0 1-4.6-7.6z"/>
-                </svg>
-                2c
-              </span>
-              <span class="chip">
-                <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true">
-                  <path fill="currentColor" d="M6.5 0.6a3.4 3.4 0 0 0-3.4 3.4v2.2L1.4 8.6v1.2h10.2V8.6L10 6.2V4A3.4 3.4 0 0 0 6.5.6zm-1.3 10.4a1.4 1.4 0 0 0 2.6 0z"/>
-                </svg>
-                3
-              </span>
-            </div>
-          </div>
-          <div class="pager" aria-hidden="true"><i></i><i></i><i></i></div>
-
-          <div class="card">
-            <div class="item">
-              <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span class="name">Model Y</span>
-              <span class="val">64%</span>
-              <span class="sub">Battery</span>
-              <span class="subval">168 mi</span>
-            </div>
-            <div class="item">
-              <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7 H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              <span class="name">Parked</span>
-              <span class="val">Locked</span>
-              <span class="sub">Cabin</span>
-              <span class="subval">68 °F</span>
-            </div>
-            <div class="item">
-              <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span class="name">Charging</span>
-              <span class="val">1h 40m</span>
-              <span class="sub">Home</span>
-              <span class="subval">11 kW</span>
-            </div>
-          </div>
-        </div>
+        <div class="screen is-frozen" id="still-compact"></div>
       </div>
     </figure>
-
     <figure>
       <figcaption>
-        <strong>Expanded · full screen</strong>
-        <span>Same three rows, with the day’s trend and the figures that did not fit. The box stays around the screen.</span>
+        <strong>Full screen</strong>
+        <span>Same battery, plus the limit, setpoint, outside temperature, and charge rate.</span>
       </figcaption>
       <div class="frame">
-        <div class="screen" id="expanded">
-          <div class="full">
-            <div class="full-row">
-              <div class="full-copy">
-                <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Model Y</span>
-                <span class="sub">Battery · limit 80%</span>
-              </div>
-              <svg class="spark" viewBox="0 0 180 54" preserveAspectRatio="none" aria-hidden="true">
-                <polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"
-                  points="2,46 14,40 24,44 36,32 48,36 58,22 70,28 82,16 94,24 108,12 122,20 136,10 150,16 164,8 178,6"/>
-              </svg>
-              <div class="full-val">
-                64%
-                <span class="subval">168 mi</span>
-              </div>
-            </div>
-
-            <div class="full-row">
-              <div class="full-copy">
-                <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Cabin</span>
-                <span class="sub">Climate on · set 72 °F</span>
-              </div>
-              <svg class="spark" viewBox="0 0 180 54" preserveAspectRatio="none" aria-hidden="true">
-                <polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"
-                  points="2,44 16,40 28,42 40,30 52,34 64,24 76,28 90,18 104,22 118,14 132,18 148,10 164,14 178,8"/>
-              </svg>
-              <div class="full-val">
-                68 °F
-                <span class="subval">41 °F out</span>
-              </div>
-            </div>
-
-            <div class="full-row">
-              <div class="full-copy">
-                <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7 H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                <span>Charging</span>
-                <span class="sub">11 kW · 24 mi/hr · Locked</span>
-              </div>
-              <svg class="spark" viewBox="0 0 180 54" preserveAspectRatio="none" aria-hidden="true">
-                <polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"
-                  points="2,30 12,14 22,36 34,18 46,40 58,16 70,34 82,20 94,42 108,18 120,32 132,14 144,36 156,22 168,34 178,26"/>
-              </svg>
-              <div class="full-val">
-                1h 40m
-                <span class="subval">to 80%</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div class="screen is-frozen is-expanded" id="still-full"></div>
       </div>
     </figure>
   </div>
 
   <p class="notes">
-    <strong>How it maps to the stock widget.</strong>
-    Each row is a short name, a mark for direction (↗ rising, — steady), and a value on the right, with a second line under it.
-    Single tap expands the card. Double tap collapses it.
-    The charge row uses a flat mark because power is holding at 11 kW; battery and cabin use ↗ because both are climbing.
-    Parked and locked stay on the compact card. The expanded card keeps locked on the charge line and adds the limit, setpoint, outside temperature, and charge rate.
+    <strong>What stays on both sizes.</strong>
+    Model Y, 64% and 168 mi, parked and locked, cabin 68 °F, and a home charge at 11 kW with 1h 40m left.
+    The full screen adds the 80% limit, climate on at 72 °F, 41 °F outside, and 24 mi/hr.
+    The filled bar is the battery, with a tick at the charge limit. There is no price row and no trend line.
   </p>
 
+  <template id="screen-body">
+    <div class="status">
+      <div class="status-top">
+        <span>Mon 11/30</span>
+        <svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true">
+          <rect x="0.75" y="0.75" width="18" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="2.2" y="2.2" width="12.2" height="7.6" rx="0.6" fill="currentColor"/>
+          <rect x="19.4" y="3.4" width="1.8" height="5.2" rx="0.6" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="clock" aria-label="9:51">
+        <div class="digit-pair">
+          <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+              <path d="M13 8 H39"/><path d="M43 13 V37"/><path d="M43 49 V73"/>
+              <path d="M13 78 H39"/><path d="M9 49 V73"/><path d="M9 13 V37"/>
+            </g>
+          </svg>
+          <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+              <path d="M13 8 H39"/><path d="M43 13 V37"/><path d="M43 49 V73"/>
+              <path d="M13 78 H39"/><path d="M9 13 V37"/><path d="M13 43 H39"/>
+            </g>
+          </svg>
+        </div>
+        <div class="digit-pair">
+          <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+              <path d="M13 8 H39"/><path d="M43 49 V73"/><path d="M13 78 H39"/>
+              <path d="M9 13 V37"/><path d="M13 43 H39"/>
+            </g>
+          </svg>
+          <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+              <path d="M43 13 V37"/><path d="M43 49 V73"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="status-bottom">
+        <span class="chip">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path fill="currentColor" d="M7.2 1.2a5.2 5.2 0 1 0 4.6 7.6 4.1 4.1 0 0 1-4.6-7.6z"/>
+          </svg>
+          2c
+        </span>
+        <span class="chip">
+          <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true">
+            <path fill="currentColor" d="M6.5.6a3.4 3.4 0 0 0-3.4 3.4v2.2L1.4 8.6v1.2h10.2V8.6L10 6.2V4A3.4 3.4 0 0 0 6.5.6zm-1.3 10.4a1.4 1.4 0 0 0 2.6 0z"/>
+          </svg>
+          3
+        </span>
+      </div>
+    </div>
+    <div class="pager" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <div class="widget">
+      <div class="face face-compact">
+        <div class="who">
+          <span>Model Y</span>
+          <span class="lock">
+            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
+              <rect x="1" y="6" width="10" height="7.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M3.2 6 V4.1 a2.8 2.8 0 0 1 5.6 0 V6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+            Locked
+          </span>
+        </div>
+        <div class="hero">
+          <div class="pct">64%</div>
+          <div class="miles">
+            <b>168 mi</b>
+            <span>range</span>
+          </div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar" aria-hidden="true"><div class="bar-fill"></div></div>
+          <div class="bar-meta"><span>Charging</span><span>Home</span></div>
+        </div>
+        <div class="facts">
+          <div class="fact">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M6.2 11 V5.4 h2.3 a1.9 1.9 0 0 1 0 3.8 H6.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+            <span>Parked</span>
+            <span class="dim">&nbsp;</span>
+          </div>
+          <div class="fact">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.6 v8.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="8" cy="12.2" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+            <span>68 °F</span>
+            <span class="dim">cabin</span>
+          </div>
+          <div class="fact">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9.2 1.4 L4.2 8.6 h3.2 L6.4 14.6 12 7 H8.6 z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            </svg>
+            <span>1h 40m</span>
+            <span class="dim">11 kW</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="face face-full">
+        <div class="who">
+          <span>Model Y</span>
+          <span class="lock">
+            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
+              <rect x="1" y="6" width="10" height="7.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M3.2 6 V4.1 a2.8 2.8 0 0 1 5.6 0 V6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+            Parked · Locked
+          </span>
+        </div>
+        <div class="full-hero">
+          <div class="stat"><b>64%</b><span>battery</span></div>
+          <div class="stat"><b>168 mi</b><span>range</span></div>
+          <div class="stat"><b>1h 40m</b><span>to 80%</span></div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar" aria-hidden="true">
+            <div class="bar-fill"></div>
+            <i class="bar-limit"></i>
+          </div>
+          <div class="bar-meta"><span>Charging · Home</span><span>limit 80%</span></div>
+        </div>
+        <div class="facts">
+          <div class="fact">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.6 v8.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="8" cy="12.2" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+            <span>68 °F cabin</span>
+            <span class="dim">41 °F outside</span>
+          </div>
+          <div class="fact">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.8 V14.2 M2.6 4.6 L13.4 11.4 M2.6 11.4 L13.4 4.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span>Climate on</span>
+            <span class="dim">set 72 °F</span>
+          </div>
+          <div class="fact">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9.2 1.4 L4.2 8.6 h3.2 L6.4 14.6 12 7 H8.6 z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            </svg>
+            <span>11 kW</span>
+            <span class="dim">24 mi/hr</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const tpl = document.getElementById("screen-body");
+    for (const id of ["live", "still-compact", "still-full"]) {
+      document.getElementById(id).appendChild(tpl.content.cloneNode(true));
+    }
+
+    const live = document.getElementById("live");
+    let timer = 0;
+    let held = false;
+
+    function go(expanded, hold) {
+      live.classList.toggle("is-expanded", expanded);
+      if (hold) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => go(!expanded, false), expanded ? 3200 : 2400);
+    }
+
+    live.addEventListener("click", () => {
+      held = true;
+      clearTimeout(timer);
+      go(live.classList.contains("is-expanded") === false, true);
+    });
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("state") === "expanded") {
+      go(true, true);
+    } else if (params.get("state") !== "compact") {
+      timer = setTimeout(() => go(true, false), 1400);
+    }
+  </script>
 </body>
 </html>
