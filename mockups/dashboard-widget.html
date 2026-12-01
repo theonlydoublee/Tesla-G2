@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tesla · G2 dashboard widget</title>
+  <style>
+    :root {
+      --green: #5dff72;
+      --green-dim: rgba(80, 190, 96, 0.42);
+      --ink: #e8e8e8;
+      --muted: #9a9a9a;
+      --page: #101010;
+      --scale: 1.55;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, "Noto Sans", sans-serif;
+      padding: 36px 40px 64px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 560;
+      letter-spacing: -0.02em;
+    }
+
+    .lede {
+      margin: 0 0 28px;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .pair {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 36px 48px;
+      align-items: flex-start;
+    }
+
+    figure {
+      margin: 0;
+    }
+
+    figcaption {
+      margin-bottom: 10px;
+    }
+
+    figcaption strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    figcaption span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .frame {
+      width: calc(576px * var(--scale));
+      height: calc(288px * var(--scale));
+      overflow: hidden;
+    }
+
+    /* Native G2 canvas: 576 × 288. White-in-design reads as this green on the glasses. */
+    .screen {
+      width: 576px;
+      height: 288px;
+      position: relative;
+      background-color: #000;
+      background-image: radial-gradient(circle, rgba(54, 140, 64, 0.55) 0.65px, transparent 0.8px);
+      background-size: 4px 4px;
+      color: var(--green);
+      font-family: Inter, "Noto Sans", sans-serif;
+      font-variant-numeric: tabular-nums;
+      transform: scale(var(--scale));
+      transform-origin: top left;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .status {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 214px;
+      height: 288px;
+    }
+
+    .status-top,
+    .status-bottom {
+      position: absolute;
+      left: 14px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      letter-spacing: 0.01em;
+    }
+
+    .status-top { top: 12px; }
+    .status-bottom { bottom: 12px; }
+
+    .status-bottom .chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .clock {
+      position: absolute;
+      left: 0;
+      right: 18px;
+      top: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .digit {
+      width: 50px;
+      height: 82px;
+      display: block;
+    }
+
+    .digit-pair {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pager {
+      position: absolute;
+      left: 206px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pager i {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--green);
+      display: block;
+    }
+
+    /* Compact card: the right-hand dashboard box. */
+    .card {
+      position: absolute;
+      left: 222px;
+      top: 4px;
+      width: 350px;
+      height: 280px;
+      border: 1.5px solid var(--green);
+      border-radius: 10px;
+      padding: 14px 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      column-gap: 7px;
+      row-gap: 3px;
+      align-items: baseline;
+      font-size: 15px;
+      line-height: 1.15;
+      letter-spacing: 0.005em;
+    }
+
+    .item .mark,
+    .full-copy .mark {
+      grid-row: 1 / span 2;
+      align-self: start;
+      margin-top: 1px;
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+
+    .item .sub,
+    .item .subval {
+      font-size: 14px;
+    }
+
+    .item .val,
+    .item .subval {
+      text-align: right;
+      padding-left: 8px;
+    }
+
+    .item .name,
+    .item .sub {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Expanded card: same border, full canvas. */
+    .full {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 568px;
+      height: 280px;
+      border: 1.5px solid var(--green);
+      border-radius: 10px;
+      padding: 8px 16px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .full-row {
+      display: grid;
+      grid-template-columns: 196px 1fr 108px;
+      gap: 8px;
+      align-items: center;
+      min-height: 72px;
+    }
+
+    .full-copy {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr);
+      column-gap: 7px;
+      row-gap: 3px;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    .full-copy .sub {
+      font-size: 13.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .spark {
+      width: 100%;
+      height: 54px;
+      display: block;
+    }
+
+    .full-val {
+      text-align: right;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+
+    .full-val .subval {
+      display: block;
+      margin-top: 3px;
+      font-size: 14px;
+    }
+
+    .notes {
+      margin-top: 28px;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .notes strong { color: var(--ink); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Tesla dashboard widget</h1>
+  <p class="lede">
+    Even G2 dashboard, drawn at the native 576 × 288 canvas. Sample car: Model Y, charging at home with climate on. Units follow the glasses imperial preference.
+  </p>
+
+  <div class="pair">
+    <figure>
+      <figcaption>
+        <strong>Dashboard · compact</strong>
+        <span>Right-hand box. Name, battery, where it sits, and that it is charging.</span>
+      </figcaption>
+      <div class="frame">
+        <div class="screen" id="compact">
+          <div class="status">
+            <div class="status-top">
+              <span>Mon 11/30</span>
+              <svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true">
+                <rect x="0.75" y="0.75" width="18" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                <rect x="2.2" y="2.2" width="12.2" height="7.6" rx="0.6" fill="currentColor"/>
+                <rect x="19.4" y="3.4" width="1.8" height="5.2" rx="0.6" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="clock" aria-label="9:51">
+              <div class="digit-pair">
+                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+                    <path d="M13 8 H39"/><path d="M43 13 V37"/><path d="M43 49 V73"/>
+                    <path d="M13 78 H39"/><path d="M9 49 V73"/><path d="M9 13 V37"/>
+                  </g>
+                </svg>
+                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+                    <path d="M13 8 H39"/><path d="M43 13 V37"/><path d="M43 49 V73"/>
+                    <path d="M13 78 H39"/><path d="M9 13 V37"/><path d="M13 43 H39"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="digit-pair">
+                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+                    <path d="M13 8 H39"/><path d="M43 49 V73"/><path d="M13 78 H39"/>
+                    <path d="M9 13 V37"/><path d="M13 43 H39"/>
+                  </g>
+                </svg>
+                <svg class="digit" viewBox="0 0 52 86" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+                    <path d="M43 13 V37"/><path d="M43 49 V73"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <div class="status-bottom">
+              <span class="chip">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path fill="currentColor" d="M7.2 1.2a5.2 5.2 0 1 0 4.6 7.6 4.1 4.1 0 0 1-4.6-7.6z"/>
+                </svg>
+                2c
+              </span>
+              <span class="chip">
+                <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true">
+                  <path fill="currentColor" d="M6.5 0.6a3.4 3.4 0 0 0-3.4 3.4v2.2L1.4 8.6v1.2h10.2V8.6L10 6.2V4A3.4 3.4 0 0 0 6.5.6zm-1.3 10.4a1.4 1.4 0 0 0 2.6 0z"/>
+                </svg>
+                3
+              </span>
+            </div>
+          </div>
+          <div class="pager" aria-hidden="true"><i></i><i></i><i></i></div>
+
+          <div class="card">
+            <div class="item">
+              <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="name">Model Y</span>
+              <span class="val">64%</span>
+              <span class="sub">Battery</span>
+              <span class="subval">168 mi</span>
+            </div>
+            <div class="item">
+              <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7 H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span class="name">Parked</span>
+              <span class="val">Locked</span>
+              <span class="sub">Cabin</span>
+              <span class="subval">68 °F</span>
+            </div>
+            <div class="item">
+              <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="name">Charging</span>
+              <span class="val">1h 40m</span>
+              <span class="sub">Home</span>
+              <span class="subval">11 kW</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure>
+      <figcaption>
+        <strong>Expanded · full screen</strong>
+        <span>Same three rows, with the day’s trend and the figures that did not fit. The box stays around the screen.</span>
+      </figcaption>
+      <div class="frame">
+        <div class="screen" id="expanded">
+          <div class="full">
+            <div class="full-row">
+              <div class="full-copy">
+                <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Model Y</span>
+                <span class="sub">Battery · limit 80%</span>
+              </div>
+              <svg class="spark" viewBox="0 0 180 54" preserveAspectRatio="none" aria-hidden="true">
+                <polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"
+                  points="2,46 14,40 24,44 36,32 48,36 58,22 70,28 82,16 94,24 108,12 122,20 136,10 150,16 164,8 178,6"/>
+              </svg>
+              <div class="full-val">
+                64%
+                <span class="subval">168 mi</span>
+              </div>
+            </div>
+
+            <div class="full-row">
+              <div class="full-copy">
+                <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 10.8 L10.8 3.2 M10.8 3.2 H6.2 M10.8 3.2 V7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Cabin</span>
+                <span class="sub">Climate on · set 72 °F</span>
+              </div>
+              <svg class="spark" viewBox="0 0 180 54" preserveAspectRatio="none" aria-hidden="true">
+                <polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"
+                  points="2,44 16,40 28,42 40,30 52,34 64,24 76,28 90,18 104,22 118,14 132,18 148,10 164,14 178,8"/>
+              </svg>
+              <div class="full-val">
+                68 °F
+                <span class="subval">41 °F out</span>
+              </div>
+            </div>
+
+            <div class="full-row">
+              <div class="full-copy">
+                <svg class="mark" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7 H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Charging</span>
+                <span class="sub">11 kW · 24 mi/hr · Locked</span>
+              </div>
+              <svg class="spark" viewBox="0 0 180 54" preserveAspectRatio="none" aria-hidden="true">
+                <polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"
+                  points="2,30 12,14 22,36 34,18 46,40 58,16 70,34 82,20 94,42 108,18 120,32 132,14 144,36 156,22 168,34 178,26"/>
+              </svg>
+              <div class="full-val">
+                1h 40m
+                <span class="subval">to 80%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <p class="notes">
+    <strong>How it maps to the stock widget.</strong>
+    Each row is a short name, a mark for direction (↗ rising, — steady), and a value on the right, with a second line under it.
+    Single tap expands the card. Double tap collapses it.
+    The charge row uses a flat mark because power is holding at 11 kW; battery and cabin use ↗ because both are climbing.
+    Parked and locked stay on the compact card. The expanded card keeps locked on the charge line and adds the limit, setpoint, outside temperature, and charge rate.
+  </p>
+
+</body>
+</html>
