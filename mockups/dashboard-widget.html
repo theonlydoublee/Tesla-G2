@@ -92,7 +92,7 @@
       position: absolute;
       left: 0;
       top: 0;
-      width: 214px;
+      width: 224px;
       height: 288px;
       transition: opacity 0.4s ease, transform 0.5s ease;
     }
@@ -140,7 +140,7 @@
 
     .pager {
       position: absolute;
-      left: 204px;
+      left: 208px;
       top: 50%;
       transform: translateY(-50%);
       display: flex;
@@ -158,27 +158,34 @@
       display: block;
     }
 
+    /* Card is the right 352px of the 576 dashboard. Expanded view is the full 576. */
     .widget {
       position: absolute;
-      left: 220px;
-      top: 8px;
-      width: 348px;
-      height: 272px;
-      border: 1.5px solid var(--green);
-      border-radius: 12px;
+      left: 224px;
+      top: 0;
+      width: 352px;
+      height: 288px;
       overflow: hidden;
       transition: left 0.55s cubic-bezier(0.4, 0, 0.2, 1),
-                  width 0.55s cubic-bezier(0.4, 0, 0.2, 1),
-                  top 0.55s cubic-bezier(0.4, 0, 0.2, 1),
-                  height 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+                  width 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .widget::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1.5px solid var(--green);
+      border-radius: 12px;
+      pointer-events: none;
+      z-index: 2;
     }
 
     .is-expanded .widget {
-      left: 6px;
-      top: 6px;
-      width: 564px;
-      height: 276px;
+      left: 0;
+      width: 576px;
     }
+
+    .is-expanded .widget::before { inset: 3px; }
 
     .is-frozen .widget,
     .is-frozen .status,
@@ -219,9 +226,6 @@
     }
 
     .who .lock {
-      display: flex;
-      align-items: center;
-      gap: 5px;
       font-size: 13px;
     }
 
@@ -241,7 +245,6 @@
     }
 
     .miles {
-      text-align: right;
       padding-bottom: 4px;
     }
 
@@ -259,38 +262,70 @@
       text-transform: uppercase;
     }
 
-    .bar-wrap { margin-top: 12px; }
+    .bar-wrap { margin-top: 14px; }
 
+    /* Four image tiles, each under 100×100, abutted into one charge bar. */
     .bar {
-      position: relative;
-      height: 10px;
-      border: 1.5px solid var(--green);
-      border-radius: 2px;
+      display: flex;
+      width: 100%;
+      height: 14px;
     }
 
-    .bar-fill {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 64%;
+    .bar i {
+      position: relative;
+      flex: 1 1 0;
+      max-width: 100px;
+      height: 14px;
+      border-top: 1.5px solid var(--green);
+      border-bottom: 1.5px solid var(--green);
+    }
+
+    .bar i + i { margin-left: -1px; }
+
+    .bar i:first-child {
+      border-left: 1.5px solid var(--green);
+      border-radius: 2px 0 0 2px;
+    }
+
+    .bar i:last-child {
+      border-right: 1.5px solid var(--green);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .bar b {
+      display: block;
+      height: 100%;
+      width: var(--fill, 0%);
       background: var(--green);
     }
 
-    .bar-limit {
+    .bar .tick {
       position: absolute;
+      left: 20%;
       top: -4px;
       bottom: -4px;
-      left: 80%;
       width: 1.5px;
       background: var(--green);
     }
 
+    .face-full .bar {
+      width: 400px;
+      height: 16px;
+    }
+
+    .face-full .bar i {
+      flex: none;
+      width: 100px;
+      max-width: 100px;
+      height: 16px;
+    }
+
     .bar-meta {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 5px;
-      font-size: 12px;
+      margin: 6px 0 0;
+      font-family: "Cascadia Mono", ui-monospace, monospace;
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: pre;
     }
 
     .facts {
@@ -302,22 +337,15 @@
     }
 
     .fact {
-      display: grid;
-      grid-template-columns: 16px minmax(0, 1fr);
-      column-gap: 6px;
-      row-gap: 1px;
-      align-items: center;
-      font-size: 13.5px;
-      line-height: 1.2;
+      font-size: 14px;
+      line-height: 1.25;
     }
 
-    .fact svg {
-      grid-row: 1 / span 2;
-      width: 15px;
-      height: 15px;
+    .fact .dim {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
     }
-
-    .fact .dim { font-size: 12px; }
 
     .full-hero {
       margin-top: 10px;
@@ -342,11 +370,11 @@
       text-transform: uppercase;
     }
 
-    .face-full .bar-wrap { margin-top: 14px; }
+    .face-full .bar-wrap { margin-top: 16px; }
 
     .face-full .facts {
-      margin-top: 18px;
-      padding-top: 0;
+      margin-top: auto;
+      padding-top: 8px;
       gap: 10px;
     }
 
@@ -367,7 +395,7 @@
 <body>
   <h1>Tesla dashboard widget</h1>
   <p class="lede">
-    A car card for the Even G2 dashboard. The compact card leads with battery and range. Expanding it keeps that number and opens the cabin and charge detail. Sample car: Model Y, charging at home, imperial units. Click the live display to expand or collapse.
+    A car card for the Even G2 dashboard. The compact card is 352 × 288. Expanding it uses the full 576 × 288, the same height and 224 px more width. Sample car: Model Y, charging at home, imperial units. Click the live display to expand or collapse.
   </p>
 
   <figure>
@@ -384,7 +412,7 @@
     <figure>
       <figcaption>
         <strong>Dashboard</strong>
-        <span>Battery first, then where the car is, the cabin, and the charge.</span>
+        <span>352 × 288 card. Eight text blocks and four images.</span>
       </figcaption>
       <div class="frame">
         <div class="screen is-frozen" id="still-compact"></div>
@@ -393,7 +421,7 @@
     <figure>
       <figcaption>
         <strong>Full screen</strong>
-        <span>Same battery, plus the limit, setpoint, outside temperature, and charge rate.</span>
+        <span>576 × 288. Same eight-text, four-image budget, with the extra width.</span>
       </figcaption>
       <div class="frame">
         <div class="screen is-frozen is-expanded" id="still-full"></div>
@@ -402,10 +430,10 @@
   </div>
 
   <p class="notes">
-    <strong>What stays on both sizes.</strong>
-    Model Y, 64% and 168 mi, parked and locked, cabin 68 °F, and a home charge at 11 kW with 1h 40m left.
-    The full screen adds the 80% limit, climate on at 72 °F, 41 °F outside, and 24 mi/hr.
-    The filled bar is the battery, with a tick at the charge limit. There is no price row and no trend line.
+    <strong>What fits the widget limits.</strong>
+    Each view uses 8 text blocks and 4 images. An image cannot be wider than 100 px, so the charge bar is four tiles set edge to edge. On the card those tiles are about 78 px wide. On the full screen they are 100 px, so the bar is 400 px and lines up with the battery and range figures.
+    The card text is the name, Locked, 64%, the range, Charging and Home on one line, then Parked, the cabin, and the charge time.
+    The full screen keeps that battery and adds the 80% limit, climate setpoint, outside temperature, and charge rate.
   </p>
 
   <template id="screen-body">
@@ -468,13 +496,7 @@
       <div class="face face-compact">
         <div class="who">
           <span>Model Y</span>
-          <span class="lock">
-            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
-              <rect x="1" y="6" width="10" height="7.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
-              <path d="M3.2 6 V4.1 a2.8 2.8 0 0 1 5.6 0 V6" fill="none" stroke="currentColor" stroke-width="1.4"/>
-            </svg>
-            Locked
-          </span>
+          <span class="lock">Locked</span>
         </div>
         <div class="hero">
           <div class="pct">64%</div>
@@ -484,46 +506,25 @@
           </div>
         </div>
         <div class="bar-wrap">
-          <div class="bar" aria-hidden="true"><div class="bar-fill"></div></div>
-          <div class="bar-meta"><span>Charging</span><span>Home</span></div>
+          <div class="bar" aria-hidden="true">
+            <i><b style="--fill: 100%"></b></i>
+            <i><b style="--fill: 100%"></b></i>
+            <i><b style="--fill: 56%"></b></i>
+            <i><b style="--fill: 0%"></b></i>
+          </div>
+          <p class="bar-meta">Charging                            Home</p>
         </div>
         <div class="facts">
-          <div class="fact">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
-              <path d="M6.2 11 V5.4 h2.3 a1.9 1.9 0 0 1 0 3.8 H6.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
-            </svg>
-            <span>Parked</span>
-            <span class="dim">&nbsp;</span>
-          </div>
-          <div class="fact">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 1.6 v8.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              <circle cx="8" cy="12.2" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
-            </svg>
-            <span>68 °F</span>
-            <span class="dim">cabin</span>
-          </div>
-          <div class="fact">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M9.2 1.4 L4.2 8.6 h3.2 L6.4 14.6 12 7 H8.6 z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-            </svg>
-            <span>1h 40m</span>
-            <span class="dim">11 kW</span>
-          </div>
+          <div class="fact">Parked</div>
+          <div class="fact">68 °F<span class="dim">cabin</span></div>
+          <div class="fact">1h 40m<span class="dim">11 kW</span></div>
         </div>
       </div>
 
       <div class="face face-full">
         <div class="who">
           <span>Model Y</span>
-          <span class="lock">
-            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
-              <rect x="1" y="6" width="10" height="7.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
-              <path d="M3.2 6 V4.1 a2.8 2.8 0 0 1 5.6 0 V6" fill="none" stroke="currentColor" stroke-width="1.4"/>
-            </svg>
-            Parked · Locked
-          </span>
+          <span class="lock">Parked · Locked</span>
         </div>
         <div class="full-hero">
           <div class="stat"><b>64%</b><span>battery</span></div>
@@ -532,34 +533,16 @@
         </div>
         <div class="bar-wrap">
           <div class="bar" aria-hidden="true">
-            <div class="bar-fill"></div>
-            <i class="bar-limit"></i>
+            <i><b style="--fill: 100%"></b></i>
+            <i><b style="--fill: 100%"></b></i>
+            <i><b style="--fill: 56%"></b></i>
+            <i><b style="--fill: 0%"></b><span class="tick"></span></i>
           </div>
-          <div class="bar-meta"><span>Charging · Home</span><span>limit 80%</span></div>
         </div>
         <div class="facts">
-          <div class="fact">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 1.6 v8.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              <circle cx="8" cy="12.2" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
-            </svg>
-            <span>68 °F cabin</span>
-            <span class="dim">41 °F outside</span>
-          </div>
-          <div class="fact">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 1.8 V14.2 M2.6 4.6 L13.4 11.4 M2.6 11.4 L13.4 4.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-            </svg>
-            <span>Climate on</span>
-            <span class="dim">set 72 °F</span>
-          </div>
-          <div class="fact">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M9.2 1.4 L4.2 8.6 h3.2 L6.4 14.6 12 7 H8.6 z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-            </svg>
-            <span>11 kW</span>
-            <span class="dim">24 mi/hr</span>
-          </div>
+          <div class="fact">68 °F cabin<span class="dim">41 °F outside</span></div>
+          <div class="fact">Climate on<span class="dim">set 72 °F</span></div>
+          <div class="fact">11 kW<span class="dim">24 mi/hr · Home</span></div>
         </div>
       </div>
     </div>
