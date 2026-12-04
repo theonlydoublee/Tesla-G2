@@ -16,6 +16,7 @@ import {
   STORAGE_KEY_GLASSES_COMMAND_ORDER,
   STORAGE_KEY_DISPLAY_UNITS,
   STORAGE_KEY_GLASSES_COMMANDS_LIST_VISIBLE,
+  writeWidgetVin,
 } from '../tesla-session-storage';
 import { parseDisplayUnits, type DisplayUnits } from '../display-units';
 import { CONTROL_ACTIONS } from '../controls-config';
@@ -199,6 +200,7 @@ export function DashboardView({
               model: firstVehicle.model ?? decodeModelFromVin(firstVehicle.vin),
             };
             await bridge.setLocalStorage(STORAGE_KEY_SELECTED_VEHICLE, JSON.stringify(selected));
+            await writeWidgetVin(bridge, selected.vin);
             setSelectedVehicle(selected);
           }
         } else {
@@ -286,6 +288,7 @@ export function DashboardView({
       model: vehicle.model ?? decodeModelFromVin(vehicle.vin),
     };
     await bridge.setLocalStorage(STORAGE_KEY_SELECTED_VEHICLE, JSON.stringify(selected));
+    await writeWidgetVin(bridge, selected.vin);
     setSelectedVehicle(selected);
   }
 
@@ -415,6 +418,7 @@ export function DashboardView({
     }
     try {
       await bridge.setLocalStorage(STORAGE_KEY_SESSION_ID, '');
+      await writeWidgetVin(bridge, '');
     } catch {
       // ignore
     }

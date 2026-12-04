@@ -1,0 +1,224 @@
+{
+  "card": {
+    "containerTotalNum": 12,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "name",
+        "xPosition": 16,
+        "yPosition": 12,
+        "width": 180,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 2,
+        "containerName": "lock",
+        "xPosition": 200,
+        "yPosition": 12,
+        "width": 136,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 3,
+        "containerName": "battery",
+        "xPosition": 16,
+        "yPosition": 48,
+        "width": 160,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 4,
+        "containerName": "range",
+        "xPosition": 184,
+        "yPosition": 48,
+        "width": 152,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 5,
+        "containerName": "meta",
+        "xPosition": 16,
+        "yPosition": 148,
+        "width": 320,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 6,
+        "containerName": "park",
+        "xPosition": 16,
+        "yPosition": 216,
+        "width": 100,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 7,
+        "containerName": "cabin",
+        "xPosition": 120,
+        "yPosition": 204,
+        "width": 108,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 8,
+        "containerName": "charge",
+        "xPosition": 232,
+        "yPosition": 204,
+        "width": 104,
+        "height": 56,
+        "content": ""
+      }
+    ],
+    "imageObject": [
+      {
+        "containerID": 9,
+        "containerName": "cbar1",
+        "xPosition": 16,
+        "yPosition": 116,
+        "width": 80,
+        "height": 20
+      },
+      {
+        "containerID": 10,
+        "containerName": "cbar2",
+        "xPosition": 96,
+        "yPosition": 116,
+        "width": 80,
+        "height": 20
+      },
+      {
+        "containerID": 11,
+        "containerName": "cbar3",
+        "xPosition": 176,
+        "yPosition": 116,
+        "width": 80,
+        "height": 20
+      },
+      {
+        "containerID": 12,
+        "containerName": "cbar4",
+        "xPosition": 256,
+        "yPosition": 116,
+        "width": 80,
+        "height": 20
+      }
+    ]
+  },
+  "expanded": {
+    "containerTotalNum": 12,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "name",
+        "xPosition": 16,
+        "yPosition": 12,
+        "width": 250,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 2,
+        "containerName": "state",
+        "xPosition": 280,
+        "yPosition": 12,
+        "width": 280,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 3,
+        "containerName": "battery",
+        "xPosition": 16,
+        "yPosition": 52,
+        "width": 176,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 4,
+        "containerName": "range",
+        "xPosition": 200,
+        "yPosition": 52,
+        "width": 176,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 5,
+        "containerName": "toLimit",
+        "xPosition": 384,
+        "yPosition": 52,
+        "width": 176,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 6,
+        "containerName": "temps",
+        "xPosition": 16,
+        "yPosition": 216,
+        "width": 180,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 7,
+        "containerName": "climate",
+        "xPosition": 204,
+        "yPosition": 216,
+        "width": 176,
+        "height": 56,
+        "content": ""
+      },
+      {
+        "containerID": 8,
+        "containerName": "rate",
+        "xPosition": 388,
+        "yPosition": 216,
+        "width": 172,
+        "height": 56,
+        "content": ""
+      }
+    ],
+    "imageObject": [
+      {
+        "containerID": 9,
+        "containerName": "ebar1",
+        "xPosition": 16,
+        "yPosition": 124,
+        "width": 100,
+        "height": 20
+      },
+      {
+        "containerID": 10,
+        "containerName": "ebar2",
+        "xPosition": 116,
+        "yPosition": 124,
+        "width": 100,
+        "height": 20
+      },
+      {
+        "containerID": 11,
+        "containerName": "ebar3",
+        "xPosition": 216,
+        "yPosition": 124,
+        "width": 100,
+        "height": 20
+      },
+      {
+        "containerID": 12,
+        "containerName": "ebar4",
+        "xPosition": 316,
+        "yPosition": 124,
+        "width": 100,
+        "height": 20
+      }
+    ]
+  }
+}

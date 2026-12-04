@@ -10,7 +10,8 @@
     "pack:g2": "evenhub pack app.json HubBuilds -o TeslaG2.ehpk",
     "pack:g2:check": "evenhub pack app.json HubBuilds -o TeslaG2.ehpk --check",
     "pack:check": "evenhub pack --check app.json dist",
-    "qr": "evenhub qr"
+    "qr": "evenhub qr",
+    "widget:static": "node Server/write-widget-static.js"
   },
   "dependencies": {
     "@evenrealities/even_hub_sdk": "^0.0.10",
