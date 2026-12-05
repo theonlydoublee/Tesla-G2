@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 const MI_TO_KM = 1.609344;
 const WIDGET_ENDPOINT = 'https://even.thedevcave.xyz/api/widget';
 /** Phone poll interval. Even Hub clamps this to at least 60 seconds. */
-const WIDGET_INTERVAL_SECONDS = 60;
+const WIDGET_INTERVAL_SECONDS = 600;
 
 function crc(buf) {
   return zlib.crc32(buf) >>> 0;
