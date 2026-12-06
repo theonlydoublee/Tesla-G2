@@ -16,14 +16,18 @@ import {
   getAccessTokenForSession,
   getFleetApiBaseForSession,
   refreshAllSessionsScheduled,
+  saveWidgetVehicle,
+  readWidgetVehicle,
 } from './tesla-sessions.js';
 import { discoverFleetRegion, normalizeFleetApiBase, DEFAULT_FLEET_API_BASE } from './tesla-region.js';
 import {
-  asleepWidgetResponse,
   buildWidgetResponse,
   cleanWidgetName,
   explicitWidgetName,
   fallbackWidgetName,
+  isLiveVehicleSnapshot,
+  vehicleDataSuggestsAsleep,
+  widgetResponseWhenAsleep,
 } from './widget-card.js';
 
 /** Dispatcher that accepts self-signed certs (for Tesla Command Proxy on localhost). */
@@ -90,7 +94,7 @@ async function resolveSessionFleetProxy(req, res) {
   try {
     const fleetBase = await getFleetApiBaseForSession(sessionId);
     const access = await getAccessTokenForSession(sessionId);
-    return { auth: `Bearer ${access}`, fleetBase };
+    return { auth: `Bearer ${access}`, fleetBase, sessionId };
   } catch (e) {
     const status =
       e.status === 401 || e.code === 'INVALID_SESSION' ? 401 : e.status === 500 ? 500 : 502;
@@ -202,7 +206,7 @@ app.get('/api/tesla/vehicles', async (req, res) => {
 app.get('/api/tesla/vehicle_data/:vin', async (req, res) => {
   const ctx = await resolveSessionFleetProxy(req, res);
   if (!ctx) return;
-  const { auth, fleetBase } = ctx;
+  const { auth, fleetBase, sessionId } = ctx;
   const { vin } = req.params;
   if (!vin) {
     return res.status(400).json({ error: 'Missing VIN' });
@@ -212,6 +216,10 @@ app.get('/api/tesla/vehicle_data/:vin', async (req, res) => {
       headers: { Authorization: auth },
     });
     const data = await response.json();
+    if (response.ok) {
+      const vehicle = data?.response ?? data;
+      if (isLiveVehicleSnapshot(vehicle)) saveWidgetVehicle(sessionId, vin, vehicle);
+    }
     res.status(response.status).json(data);
   } catch (err) {
     console.error('Tesla vehicle_data proxy error:', err);
@@ -353,17 +361,24 @@ app.get('/api/widget', async (req, res) => {
       headers: { Authorization: auth },
     });
     const data = await response.json().catch(() => ({}));
-    const bodyText = JSON.stringify(data).slice(0, 400);
-    const asleep = response.status === 408 || /asleep|offline|could not wake/i.test(bodyText);
-    if (!response.ok && !asleep) {
-      return res.status(response.status).json({ error: 'Vehicle data failed' });
+    const incoming = data?.response ?? data;
+    const asleep = vehicleDataSuggestsAsleep(response.status, data);
+    const liveIncoming = isLiveVehicleSnapshot(incoming);
+    if (liveIncoming && (response.ok || asleep)) saveWidgetVehicle(session, vin, incoming);
+    if (response.ok && liveIncoming && !asleep) {
+      let name = explicitWidgetName(incoming, hintedName);
+      if (!name) name = await lookupVehicleDisplayName(fleetBase, auth, vin);
+      if (!name) name = fallbackWidgetName(incoming, vin);
+      return res.json(buildWidgetResponse(incoming, units, name));
     }
-    const vehicle = asleep ? null : (data?.response ?? data);
-    let name = explicitWidgetName(vehicle, hintedName);
-    if (!name) name = await lookupVehicleDisplayName(fleetBase, auth, vin);
-    if (!name) name = fallbackWidgetName(vehicle, vin);
-    if (asleep) return res.json(asleepWidgetResponse(name));
-    return res.json(buildWidgetResponse(vehicle, units, name));
+    if (asleep || (response.ok && !liveIncoming)) {
+      const source = liveIncoming ? incoming : readWidgetVehicle(session, vin);
+      let name = explicitWidgetName(source, hintedName);
+      if (!name) name = await lookupVehicleDisplayName(fleetBase, auth, vin);
+      if (!name) name = fallbackWidgetName(source, vin);
+      return res.json(widgetResponseWhenAsleep(source, units, name));
+    }
+    return res.status(response.status).json({ error: 'Vehicle data failed' });
   } catch (err) {
     console.error('Widget vehicle data error:', err);
     return res.status(502).json({ error: 'Vehicle data failed' });

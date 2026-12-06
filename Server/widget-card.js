@@ -237,6 +237,61 @@ export function buildWidgetResponse(vehicle, units = 'imperial', nameHint = '') 
   };
 }
 
+/** True when the payload has vehicle fields worth showing on the widget. */
+export function isLiveVehicleSnapshot(vehicle) {
+  if (!vehicle || typeof vehicle !== 'object') return false;
+  return (
+    vehicle.charge_state != null ||
+    vehicle.climate_state != null ||
+    vehicle.vehicle_state != null ||
+    vehicle.drive_state != null
+  );
+}
+
+/**
+ * Tesla says the car is asleep or unreachable, so vehicle_data has no fresh numbers.
+ * HTTP 408 is the usual asleep response.
+ */
+export function vehicleDataSuggestsAsleep(status, data) {
+  if (status === 408) return true;
+  if (!data || typeof data !== 'object') return false;
+  const record = data;
+  const nested = record.response && typeof record.response === 'object' ? record.response : null;
+  const err = String(record.error ?? nested?.error ?? '').toLowerCase();
+  const desc = String(record.error_description ?? nested?.error_description ?? '').toLowerCase();
+  const reason = String(record.reason ?? nested?.reason ?? '').toLowerCase();
+  const text = `${err} ${desc} ${reason}`;
+  if (
+    text.includes('asleep') ||
+    text.includes('offline') ||
+    (text.includes('vehicle') && text.includes('unavailable')) ||
+    text.includes('could not wake')
+  ) {
+    return true;
+  }
+  const state = String((nested ?? record).state ?? '').toLowerCase();
+  return state === 'asleep' || state === 'offline';
+}
+
+/**
+ * Keep the last battery, range, climate, and charge figures.
+ * Park and the expanded state line say Asleep. Lock stays on that state line.
+ */
+export function withAsleepStatus(response) {
+  const lock = String(response?.lock ?? '').trim();
+  return {
+    ...response,
+    park: 'Asleep',
+    state: lock ? `Asleep\n${lock}` : 'Asleep',
+  };
+}
+
+/** Last known card, with the status set to Asleep. Blank card only when nothing has been saved yet. */
+export function widgetResponseWhenAsleep(vehicle, units, name) {
+  if (!isLiveVehicleSnapshot(vehicle)) return asleepWidgetResponse(name);
+  return withAsleepStatus(buildWidgetResponse(vehicle, units, name));
+}
+
 export function asleepWidgetResponse(name) {
   const blank = chargeBarImages(0, null, 80);
   const blankWide = chargeBarImages(0, null, 100);
