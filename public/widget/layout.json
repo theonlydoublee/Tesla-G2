@@ -7,16 +7,16 @@
         "containerName": "name",
         "xPosition": 16,
         "yPosition": 12,
-        "width": 200,
+        "width": 188,
         "height": 28,
         "content": ""
       },
       {
         "containerID": 2,
-        "containerName": "lock",
-        "xPosition": 220,
+        "containerName": "charge",
+        "xPosition": 208,
         "yPosition": 12,
-        "width": 116,
+        "width": 128,
         "height": 28,
         "content": ""
       },
@@ -49,29 +49,29 @@
       },
       {
         "containerID": 6,
-        "containerName": "park",
+        "containerName": "cabin",
         "xPosition": 16,
         "yPosition": 204,
-        "width": 100,
+        "width": 136,
         "height": 28,
         "content": ""
       },
       {
         "containerID": 7,
-        "containerName": "cabin",
-        "xPosition": 116,
+        "containerName": "park",
+        "xPosition": 152,
         "yPosition": 204,
-        "width": 140,
+        "width": 92,
         "height": 28,
         "content": ""
       },
       {
         "containerID": 8,
-        "containerName": "charge",
-        "xPosition": 256,
+        "containerName": "lock",
+        "xPosition": 244,
         "yPosition": 204,
-        "width": 80,
-        "height": 56,
+        "width": 92,
+        "height": 28,
         "content": ""
       }
     ],
@@ -124,7 +124,7 @@
       },
       {
         "containerID": 2,
-        "containerName": "state",
+        "containerName": "rate",
         "xPosition": 280,
         "yPosition": 12,
         "width": 280,
@@ -178,7 +178,7 @@
       },
       {
         "containerID": 8,
-        "containerName": "rate",
+        "containerName": "state",
         "xPosition": 388,
         "yPosition": 216,
         "width": 172,

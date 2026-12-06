@@ -71,27 +71,27 @@ function text(
 function compactTexts(): TextContainerProperty[] {
   const x = CARD_X;
   return [
-    text(1, 'name', x + 16, 12, 200, 28, 'Model Y', true),
-    text(2, 'lock', x + 220, 12, 116, 28, 'Locked'),
+    text(1, 'name', x + 16, 12, 188, 28, 'Model Y', true),
+    text(2, 'charge', x + 208, 12, 128, 28, '1h 40m · 11 kW'),
     text(3, 'battery', x + 16, 48, 160, 56, 'Battery:\n64%'),
     text(4, 'range', x + 184, 48, 152, 56, 'Range:\n168 mi'),
     text(5, 'meta', x + 16, 148, 320, 28, 'Charging'),
-    text(6, 'park', x + 16, 204, 100, 28, 'Parked'),
-    text(7, 'cabin', x + 116, 204, 140, 28, 'Cabin: 68 °F'),
-    text(8, 'charge', x + 256, 204, 80, 56, '1h 40m\n11 kW'),
+    text(6, 'cabin', x + 16, 204, 136, 28, 'Cabin: 68 °F'),
+    text(7, 'park', x + 152, 204, 92, 28, 'Parked'),
+    text(8, 'lock', x + 244, 204, 92, 28, 'Locked'),
   ];
 }
 
 function expandedTexts(): TextContainerProperty[] {
   return [
     text(1, 'name', 16, 12, 250, 28, 'Model Y', true),
-    text(2, 'state', 280, 12, 280, 28, 'Parked · Locked'),
+    text(2, 'rate', 280, 12, 280, 28, '11 kW · 24 mi/hr'),
     text(3, 'battery', 16, 52, 176, 56, 'Battery:\n64%'),
     text(4, 'range', 200, 52, 176, 56, 'Range:\n168 mi'),
     text(5, 'eta', 384, 52, 176, 56, 'To 80%:\n1h 40m'),
     text(6, 'temps', 16, 216, 180, 56, 'Cabin: 68 °F\nOutside: 41 °F'),
     text(7, 'climate', 204, 216, 176, 56, 'Climate: On\nTarget: 72 °F'),
-    text(8, 'rate', 388, 216, 172, 56, '11 kW\n24 mi/hr'),
+    text(8, 'state', 388, 216, 172, 56, 'Parked\nLocked'),
   ];
 }
 
