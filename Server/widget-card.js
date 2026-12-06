@@ -131,56 +131,101 @@ function driveWord(shift) {
   }
 }
 
-function spread(left, right, widthPx) {
-  const char = 11;
-  const used = (left.length + right.length) * char;
-  const spaces = Math.max(1, Math.floor((widthPx - used) / char));
-  return `${left}${' '.repeat(spaces)}${right}`;
+/** Drop blank and placeholder names. Keep a real Tesla display name, even "Tesla". */
+export function cleanWidgetName(value) {
+  const text = String(value ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!text || /^unnamed$/i.test(text)) return '';
+  return text.slice(0, 24);
 }
 
-export function buildWidgetResponse(vehicle, units = 'imperial') {
+function modelFromVin(vin) {
+  switch (String(vin ?? '')[3]?.toUpperCase()) {
+    case 'S':
+      return 'Model S';
+    case '3':
+      return 'Model 3';
+    case 'X':
+      return 'Model X';
+    case 'Y':
+      return 'Model Y';
+    case 'C':
+      return 'Cybertruck';
+    case 'R':
+      return 'Roadster';
+    default:
+      return '';
+  }
+}
+
+function modelFromVehicle(vehicle, vin) {
+  const type = String(vehicle?.vehicle_config?.car_type ?? '').toLowerCase();
+  const known = {
+    models: 'Model S',
+    models2: 'Model S',
+    modelx: 'Model X',
+    model3: 'Model 3',
+    modely: 'Model Y',
+    cybertruck: 'Cybertruck',
+    semi: 'Semi',
+  };
+  return known[type] || modelFromVin(vin || vehicle?.vin);
+}
+
+/** Name fields Tesla actually returns. Empty when the payload has no car name. */
+export function explicitWidgetName(vehicle, hinted) {
+  return (
+    cleanWidgetName(hinted) ||
+    cleanWidgetName(vehicle?.display_name) ||
+    cleanWidgetName(vehicle?.vehicle_state?.vehicle_name)
+  );
+}
+
+export function fallbackWidgetName(vehicle, vin) {
+  return modelFromVehicle(vehicle, vin) || 'Tesla';
+}
+
+function titled(label, value) {
+  return `${label}:\n${value || '—'}`;
+}
+
+export function buildWidgetResponse(vehicle, units = 'imperial', nameHint = '') {
   const charge = vehicle?.charge_state ?? {};
   const climate = vehicle?.climate_state ?? {};
   const drive = vehicle?.drive_state ?? {};
   const body = vehicle?.vehicle_state ?? {};
   const unit = units === 'metric' ? 'metric' : 'imperial';
-  const name = String(vehicle?.display_name || 'Tesla').slice(0, 24);
+  const name = explicitWidgetName(vehicle, nameHint) || fallbackWidgetName(vehicle);
   const soc = charge.battery_level ?? charge.usable_battery_level ?? 0;
   const range = charge.battery_range ?? charge.est_battery_range ?? charge.ideal_battery_range ?? 0;
   const locked = body.locked === true ? 'Locked' : body.locked === false ? 'Unlocked' : '';
   const gear = driveWord(drive.shift_state);
   const charging = charge.charging_state === 'Charging' || charge.charging_state === 'Starting';
-  const supercharging = charging && charge.fast_charger_present === true;
-  const status = supercharging ? 'Supercharging' : charging ? 'Charging' : '';
-  const place = supercharging ? 'Supercharger' : charging ? 'Charger' : '';
+  const status = charging && charge.fast_charger_present === true ? 'Supercharging' : charging ? 'Charging' : '';
   const limit = Number.isFinite(Number(charge.charge_limit_soc)) ? round(charge.charge_limit_soc) : null;
   const time = duration(charge.minutes_to_full_charge ?? (charge.time_to_full_charge || 0) * 60);
   const power = Number(charge.charger_power) || 0;
   const cabin = tempText(climate.inside_temp, unit);
   const outside = tempText(climate.outside_temp, unit);
   const setpoint = tempText(climate.driver_temp_setting, unit);
-  const climateLine = climate.is_climate_on === true ? 'Climate on' : 'Climate off';
-  const battery = `${round(soc)}%\nbattery`;
-  const rangeLine = `${rangeText(range, unit)}\nrange`;
+  const climateOn = climate.is_climate_on === true ? 'On' : 'Off';
   const cardBars = chargeBarImages(soc, limit, 80);
   const fullBars = chargeBarImages(soc, limit, 100);
+  const limitTitle = limit != null ? `To ${limit}%` : 'Limit';
 
   return {
     name,
     lock: locked,
-    battery,
-    range: rangeLine,
-    meta: status && place ? spread(status, place, 320) : gear,
+    battery: titled('Battery', `${round(soc)}%`),
+    range: titled('Range', rangeText(range, unit)),
+    meta: status,
     park: gear,
-    cabin: `${cabin ?? '—'}\ncabin`,
-    charge: charging && time ? `${time}\n${round(power)} kW` : `${round(power)} kW`,
+    cabin: `Cabin: ${cabin ?? '—'}`,
+    charge: !charging ? '' : time ? `${time}\n${round(power)} kW` : `${round(power)} kW`,
     state: locked ? `${gear} · ${locked}` : gear,
-    toLimit: time && limit != null ? `${time}\nto ${limit}%` : limit != null ? `—\nto ${limit}%` : '—',
-    temps: `${cabin ?? '—'} cabin\n${outside ?? '—'} outside`,
-    climate: `${climateLine}\n${setpoint ? `set ${setpoint}` : 'set —'}`,
-    rate: charging
-      ? `${round(power)} kW\n${rateText(charge.charge_rate, unit)} · ${place}`
-      : `${round(power)} kW\n${rateText(drive.speed, unit)}`,
+    toLimit: titled(limitTitle, time),
+    temps: `Cabin: ${cabin ?? '—'}\nOutside: ${outside ?? '—'}`,
+    climate: `Climate: ${climateOn}\nTarget: ${setpoint ?? '—'}`,
+    rate: charging ? `${round(power)} kW\n${rateText(charge.charge_rate, unit)}` : '',
     cbar1: cardBars.bar1,
     cbar2: cardBars.bar2,
     cbar3: cardBars.bar3,
@@ -196,19 +241,19 @@ export function asleepWidgetResponse(name) {
   const blank = chargeBarImages(0, null, 80);
   const blankWide = chargeBarImages(0, null, 100);
   return {
-    name: String(name || 'Tesla').slice(0, 24),
+    name: cleanWidgetName(name) || 'Tesla',
     lock: '',
-    battery: 'Asleep\nbattery',
-    range: '—\nrange',
-    meta: 'Wake the car',
+    battery: titled('Battery', '—'),
+    range: titled('Range', '—'),
+    meta: '',
     park: 'Asleep',
-    cabin: '—\ncabin',
-    charge: '—',
+    cabin: 'Cabin: —',
+    charge: '',
     state: 'Asleep',
-    toLimit: '—',
-    temps: '—\n—',
-    climate: 'Climate\n—',
-    rate: '—',
+    toLimit: titled('Limit', '—'),
+    temps: 'Cabin: —\nOutside: —',
+    climate: 'Climate: —\nTarget: —',
+    rate: '',
     cbar1: blank.bar1,
     cbar2: blank.bar2,
     cbar3: blank.bar3,
@@ -275,6 +320,11 @@ export function widgetManifest(response) {
         source: { localStorage: 'tesla_display_units' },
         required: false,
       },
+      name: {
+        type: 'string',
+        source: { localStorage: 'tesla_widget_name' },
+        required: false,
+      },
     },
     interval: { seconds: WIDGET_INTERVAL_SECONDS },
     data: {
@@ -287,6 +337,7 @@ export function widgetManifest(response) {
           session: { from: 'config.session' },
           vin: { from: 'config.vin' },
           units: { from: 'config.units' },
+          name: { from: 'config.name' },
         },
       },
       responseMap,
@@ -305,6 +356,7 @@ export function widgetFixture(response) {
       session: 'preview',
       vin: '7SAYGDEF000000000',
       units: 'imperial',
+      name: 'Model Y',
     },
     response,
   };
@@ -314,14 +366,14 @@ export const widgetLayout = {
   card: {
     containerTotalNum: 12,
     textObject: [
-      { containerID: 1, containerName: 'name', xPosition: 16, yPosition: 12, width: 180, height: 28, content: '' },
-      { containerID: 2, containerName: 'lock', xPosition: 200, yPosition: 12, width: 136, height: 28, content: '' },
+      { containerID: 1, containerName: 'name', xPosition: 16, yPosition: 12, width: 200, height: 28, content: '' },
+      { containerID: 2, containerName: 'lock', xPosition: 220, yPosition: 12, width: 116, height: 28, content: '' },
       { containerID: 3, containerName: 'battery', xPosition: 16, yPosition: 48, width: 160, height: 56, content: '' },
       { containerID: 4, containerName: 'range', xPosition: 184, yPosition: 48, width: 152, height: 56, content: '' },
       { containerID: 5, containerName: 'meta', xPosition: 16, yPosition: 148, width: 320, height: 28, content: '' },
-      { containerID: 6, containerName: 'park', xPosition: 16, yPosition: 216, width: 100, height: 28, content: '' },
-      { containerID: 7, containerName: 'cabin', xPosition: 120, yPosition: 204, width: 108, height: 56, content: '' },
-      { containerID: 8, containerName: 'charge', xPosition: 232, yPosition: 204, width: 104, height: 56, content: '' },
+      { containerID: 6, containerName: 'park', xPosition: 16, yPosition: 204, width: 100, height: 28, content: '' },
+      { containerID: 7, containerName: 'cabin', xPosition: 116, yPosition: 204, width: 140, height: 28, content: '' },
+      { containerID: 8, containerName: 'charge', xPosition: 256, yPosition: 204, width: 80, height: 56, content: '' },
     ],
     imageObject: [0, 1, 2, 3].map((i) => ({
       containerID: 9 + i,
@@ -401,5 +453,7 @@ export function validateWidgetFiles(layout, manifest) {
   if (manifest.data?.request?.method !== 'GET') errors.push('method');
   if (manifest.config?.session?.source?.localStorage !== 'tesla_session_id') errors.push('session key');
   if (manifest.config?.vin?.source?.localStorage !== 'tesla_widget_vin') errors.push('vin key');
+  if (manifest.config?.name?.source?.localStorage !== 'tesla_widget_name') errors.push('name key');
+  if (manifest.data?.request?.query?.name?.from !== 'config.name') errors.push('name query');
   return errors;
 }

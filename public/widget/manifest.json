@@ -21,6 +21,13 @@
         "localStorage": "tesla_display_units"
       },
       "required": false
+    },
+    "name": {
+      "type": "string",
+      "source": {
+        "localStorage": "tesla_widget_name"
+      },
+      "required": false
     }
   },
   "interval": {
@@ -41,6 +48,9 @@
         },
         "units": {
           "from": "config.units"
+        },
+        "name": {
+          "from": "config.name"
         }
       }
     },
@@ -73,17 +83,17 @@
     "response": {
       "name": "Model Y",
       "lock": "Locked",
-      "battery": "64%\nbattery",
-      "range": "168 mi\nrange",
-      "meta": "Charging              Charger",
+      "battery": "Battery:\n64%",
+      "range": "Range:\n168 mi",
+      "meta": "Charging",
       "park": "Parked",
-      "cabin": "68 °F\ncabin",
+      "cabin": "Cabin: 68 °F",
       "charge": "1h 40m\n11 kW",
       "state": "Parked · Locked",
-      "toLimit": "1h 40m\nto 80%",
-      "temps": "68 °F cabin\n41 °F outside",
-      "climate": "Climate on\nset 72 °F",
-      "rate": "11 kW\n24 mi/hr · Charger",
+      "toLimit": "To 80%:\n1h 40m",
+      "temps": "Cabin: 68 °F\nOutside: 41 °F",
+      "climate": "Climate: On\nTarget: 72 °F",
+      "rate": "11 kW\n24 mi/hr",
       "cbar1": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAAUCAYAAAAa2LrXAAAAUUlEQVR4nO3YsQnAQAwEwe+/aTt7HHsDIZipQOxlOg/JmT5guxvw8M834NiMiwkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYeWdVs/vtJ2D0Ar5oQvNdY5LZAAAAAElFTkSuQmCC",
       "cbar2": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAAUCAYAAAAa2LrXAAAAS0lEQVR4nO3YsQ0AMAgEMfZfOhniCoRkT4DuO+aRzPYB1w3R9oLXCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRhtP4Pu217wOgGjD3Btasu5r16oAAAAAElFTkSuQmCC",
       "cbar3": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAAUCAYAAAAa2LrXAAAAdElEQVR4nO3SwQkAMQwDwfTfdO6tr3wwBDwVmJXPXSNHH/C6s4b0gg3dLOgYDd0s6BgN3SzoGA3dLOgYDd0s6BgN3SzoGA3dLOgYDd0s6BgN3SzoGA3dLOgYDd0s6BgN3SzoGA3dLOgYDd1s/Ul/0+s24NAHzWXJ+1KkZFMAAAAASUVORK5CYII=",

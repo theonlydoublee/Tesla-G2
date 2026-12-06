@@ -16,7 +16,8 @@ import {
   STORAGE_KEY_GLASSES_COMMAND_ORDER,
   STORAGE_KEY_DISPLAY_UNITS,
   STORAGE_KEY_GLASSES_COMMANDS_LIST_VISIBLE,
-  writeWidgetVin,
+  writeWidgetIdentity,
+  clearWidgetIdentity,
 } from '../tesla-session-storage';
 import { parseDisplayUnits, type DisplayUnits } from '../display-units';
 import { CONTROL_ACTIONS } from '../controls-config';
@@ -155,16 +156,19 @@ export function DashboardView({
     (async () => {
       const stored = await bridge.getLocalStorage(STORAGE_KEY_SELECTED_VEHICLE);
       if (cancelled) return;
+      let storedVehicle: SelectedVehicle | null = null;
       if (stored) {
         try {
           const parsed = JSON.parse(stored) as SelectedVehicle;
           if (parsed?.vin && parsed?.name) {
-            setSelectedVehicle({
+            storedVehicle = {
               id: parsed.id,
               vin: parsed.vin,
               name: parsed.name,
               model: parsed.model ?? decodeModelFromVin(parsed.vin),
-            });
+            };
+            setSelectedVehicle(storedVehicle);
+            await writeWidgetIdentity(bridge, storedVehicle.vin, storedVehicle.name);
           }
         } catch {
           // ignore invalid stored data
@@ -191,6 +195,13 @@ export function DashboardView({
             }));
           setVehicles(list);
           await switchToMainPage(bridge);
+          const chosen = storedVehicle;
+          if (chosen) {
+            const live = list.find((v) => v.vin === chosen.vin);
+            if (live?.display_name) {
+              await writeWidgetIdentity(bridge, live.vin, live.display_name);
+            }
+          }
           const firstVehicle = list[0];
           if (firstVehicle && !stored) {
             const selected: SelectedVehicle = {
@@ -200,7 +211,7 @@ export function DashboardView({
               model: firstVehicle.model ?? decodeModelFromVin(firstVehicle.vin),
             };
             await bridge.setLocalStorage(STORAGE_KEY_SELECTED_VEHICLE, JSON.stringify(selected));
-            await writeWidgetVin(bridge, selected.vin);
+            await writeWidgetIdentity(bridge, selected.vin, selected.name);
             setSelectedVehicle(selected);
           }
         } else {
@@ -288,7 +299,7 @@ export function DashboardView({
       model: vehicle.model ?? decodeModelFromVin(vehicle.vin),
     };
     await bridge.setLocalStorage(STORAGE_KEY_SELECTED_VEHICLE, JSON.stringify(selected));
-    await writeWidgetVin(bridge, selected.vin);
+    await writeWidgetIdentity(bridge, selected.vin, selected.name);
     setSelectedVehicle(selected);
   }
 
@@ -418,7 +429,7 @@ export function DashboardView({
     }
     try {
       await bridge.setLocalStorage(STORAGE_KEY_SESSION_ID, '');
-      await writeWidgetVin(bridge, '');
+      await clearWidgetIdentity(bridge);
     } catch {
       // ignore
     }
