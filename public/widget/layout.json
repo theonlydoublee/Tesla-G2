@@ -7,16 +7,16 @@
         "containerName": "name",
         "xPosition": 16,
         "yPosition": 12,
-        "width": 180,
+        "width": 200,
         "height": 28,
         "content": ""
       },
       {
         "containerID": 2,
         "containerName": "lock",
-        "xPosition": 200,
+        "xPosition": 220,
         "yPosition": 12,
-        "width": 136,
+        "width": 116,
         "height": 28,
         "content": ""
       },
@@ -51,7 +51,7 @@
         "containerID": 6,
         "containerName": "park",
         "xPosition": 16,
-        "yPosition": 216,
+        "yPosition": 204,
         "width": 100,
         "height": 28,
         "content": ""
@@ -59,18 +59,18 @@
       {
         "containerID": 7,
         "containerName": "cabin",
-        "xPosition": 120,
+        "xPosition": 116,
         "yPosition": 204,
-        "width": 108,
-        "height": 56,
+        "width": 140,
+        "height": 28,
         "content": ""
       },
       {
         "containerID": 8,
         "containerName": "charge",
-        "xPosition": 232,
+        "xPosition": 256,
         "yPosition": 204,
-        "width": 104,
+        "width": 80,
         "height": 56,
         "content": ""
       }

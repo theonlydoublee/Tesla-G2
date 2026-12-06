@@ -16,7 +16,7 @@ import {
 } from '@evenrealities/even_hub_sdk';
 
 import { apiUrl } from './api-base';
-import { STORAGE_KEY_SESSION_ID, STORAGE_KEY_DISPLAY_UNITS, writeWidgetVin } from './tesla-session-storage';
+import { STORAGE_KEY_SESSION_ID, STORAGE_KEY_DISPLAY_UNITS, writeWidgetIdentity } from './tesla-session-storage';
 import { parseDisplayUnits } from './display-units';
 import { readVisibleControlActions } from './command-layout';
 import {
@@ -404,7 +404,7 @@ async function refreshMainPageTextFromTesla(bridge: EvenAppBridge): Promise<stri
           name: first.display_name ?? 'Unnamed',
           model: decodeModelFromVin(first.vin),
         }));
-        await writeWidgetVin(bridge, first.vin);
+        await writeWidgetIdentity(bridge, first.vin, first.display_name);
       }
     } catch {
       await clearVehicleSnapshot(bridge);
@@ -416,7 +416,7 @@ async function refreshMainPageTextFromTesla(bridge: EvenAppBridge): Promise<stri
     await clearVehicleSnapshot(bridge);
     return finalize(FALLBACK_TEXT);
   }
-  await writeWidgetVin(bridge, vin);
+  await writeWidgetIdentity(bridge, vin, storedDisplayName);
 
   try {
     const res = await fetch(apiUrl(`/api/tesla/vehicle_data/${vin}`), {
@@ -664,7 +664,7 @@ async function executeControlCommand(bridge: EvenAppBridge, action: ControlActio
   let vehicleId: string | number | null = null;
   let vin: string | null = null;
   try {
-    const parsed = JSON.parse(stored) as { id?: number; vin?: string };
+    const parsed = JSON.parse(stored) as { id?: number; vin?: string; name?: string };
     vehicleId = parsed?.id ?? null;
     vin = parsed?.vin ?? null;
   } catch {
@@ -683,7 +683,7 @@ async function executeControlCommand(bridge: EvenAppBridge, action: ControlActio
       try {
         const p = JSON.parse(stored) as Record<string, unknown>;
         await bridge.setLocalStorage(STORAGE_KEY_SELECTED_VEHICLE, JSON.stringify({ ...p, id: v.id }));
-        await writeWidgetVin(bridge, vin);
+        await writeWidgetIdentity(bridge, vin, typeof p.name === 'string' ? p.name : null);
       } catch {
         // ignore
       }

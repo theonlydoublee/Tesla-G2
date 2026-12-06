@@ -21,9 +21,6 @@ import {
 type Face = 'compact' | 'expanded';
 
 const CARD_X = 224;
-const CARD_W = 352;
-const SCREEN_W = 576;
-const SCREEN_H = 288;
 
 const TEXT_COUNT = 8;
 const IMAGE_COUNT = 4;
@@ -74,27 +71,27 @@ function text(
 function compactTexts(): TextContainerProperty[] {
   const x = CARD_X;
   return [
-    text(1, 'card', x, 0, CARD_W, SCREEN_H, 'Model Y', true),
-    text(2, 'lock', x + 248, 14, 92, 36, 'Locked'),
-    text(3, 'pct', x + 12, 48, 160, 40, '64%'),
-    text(4, 'range', x + 180, 44, 156, 72, '168 mi\nrange'),
-    text(5, 'meta', x + 12, 148, 328, 36, 'Charging' + ' '.repeat(37) + 'Home'),
-    text(6, 'park', x + 12, 214, 104, 40, 'Parked'),
-    text(7, 'cabin', x + 118, 206, 112, 72, '68 °F\ncabin'),
-    text(8, 'eta', x + 232, 206, 108, 72, '1h 40m\n11 kW'),
+    text(1, 'name', x + 16, 12, 200, 28, 'Model Y', true),
+    text(2, 'lock', x + 220, 12, 116, 28, 'Locked'),
+    text(3, 'battery', x + 16, 48, 160, 56, 'Battery:\n64%'),
+    text(4, 'range', x + 184, 48, 152, 56, 'Range:\n168 mi'),
+    text(5, 'meta', x + 16, 148, 320, 28, 'Charging'),
+    text(6, 'park', x + 16, 204, 100, 28, 'Parked'),
+    text(7, 'cabin', x + 116, 204, 140, 28, 'Cabin: 68 °F'),
+    text(8, 'charge', x + 256, 204, 80, 56, '1h 40m\n11 kW'),
   ];
 }
 
 function expandedTexts(): TextContainerProperty[] {
   return [
-    text(1, 'card', 0, 0, SCREEN_W, SCREEN_H, 'Model Y', true),
-    text(2, 'state', 348, 14, 212, 36, 'Parked · Locked'),
-    text(3, 'pct', 16, 50, 180, 72, '64%\nbattery'),
-    text(4, 'range', 200, 50, 180, 72, '168 mi\nrange'),
-    text(5, 'eta', 388, 50, 172, 72, '1h 40m\nto 80%'),
-    text(6, 'cabin', 16, 200, 184, 72, '68 °F cabin\n41 °F outside'),
-    text(7, 'climate', 204, 200, 176, 72, 'Climate on\nset 72 °F'),
-    text(8, 'rate', 384, 200, 176, 72, '11 kW\n24 mi/hr · Home'),
+    text(1, 'name', 16, 12, 250, 28, 'Model Y', true),
+    text(2, 'state', 280, 12, 280, 28, 'Parked · Locked'),
+    text(3, 'battery', 16, 52, 176, 56, 'Battery:\n64%'),
+    text(4, 'range', 200, 52, 176, 56, 'Range:\n168 mi'),
+    text(5, 'eta', 384, 52, 176, 56, 'To 80%:\n1h 40m'),
+    text(6, 'temps', 16, 216, 180, 56, 'Cabin: 68 °F\nOutside: 41 °F'),
+    text(7, 'climate', 204, 216, 176, 56, 'Climate: On\nTarget: 72 °F'),
+    text(8, 'rate', 388, 216, 172, 56, '11 kW\n24 mi/hr'),
   ];
 }
 
