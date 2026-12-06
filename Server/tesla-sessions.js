@@ -40,6 +40,16 @@ function migrateSessionColumns() {
 
 migrateSessionColumns();
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS widget_vehicle_cache (
+    session_id TEXT NOT NULL,
+    vin TEXT NOT NULL,
+    vehicle_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (session_id, vin)
+  );
+`);
+
 function createQueue() {
   let p = Promise.resolve();
   return (fn) => {
@@ -107,8 +117,35 @@ export function insertSession(tokens) {
 
 export function deleteSession(sessionId) {
   const r = db.prepare('DELETE FROM tesla_sessions WHERE id = ?').run(sessionId);
+  db.prepare('DELETE FROM widget_vehicle_cache WHERE session_id = ?').run(sessionId);
   sessionQueues.delete(sessionId);
   return r.changes > 0;
+}
+
+/** Last successful vehicle_data payload for this session and VIN. */
+export function saveWidgetVehicle(sessionId, vin, vehicle) {
+  if (!sessionId || !vin || !vehicle || typeof vehicle !== 'object') return;
+  db.prepare(
+    `INSERT INTO widget_vehicle_cache (session_id, vin, vehicle_json, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(session_id, vin) DO UPDATE SET
+       vehicle_json = excluded.vehicle_json,
+       updated_at = excluded.updated_at`,
+  ).run(sessionId, String(vin).toUpperCase(), JSON.stringify(vehicle), Date.now());
+}
+
+export function readWidgetVehicle(sessionId, vin) {
+  if (!sessionId || !vin) return null;
+  const row = db
+    .prepare('SELECT vehicle_json FROM widget_vehicle_cache WHERE session_id = ? AND vin = ?')
+    .get(sessionId, String(vin).toUpperCase());
+  if (!row?.vehicle_json) return null;
+  try {
+    const vehicle = JSON.parse(row.vehicle_json);
+    return vehicle && typeof vehicle === 'object' ? vehicle : null;
+  } catch {
+    return null;
+  }
 }
 
 async function callTeslaRefresh(refreshToken) {
