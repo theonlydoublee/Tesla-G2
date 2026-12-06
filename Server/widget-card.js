@@ -392,9 +392,9 @@ export const widgetLayout = {
       { containerID: 3, containerName: 'battery', xPosition: 16, yPosition: 52, width: 176, height: 56, content: '' },
       { containerID: 4, containerName: 'range', xPosition: 200, yPosition: 52, width: 176, height: 56, content: '' },
       { containerID: 5, containerName: 'toLimit', xPosition: 384, yPosition: 52, width: 176, height: 56, content: '' },
-      { containerID: 6, containerName: 'temps', xPosition: 16, yPosition: 216, width: 180, height: 56, content: '' },
-      { containerID: 7, containerName: 'climate', xPosition: 204, yPosition: 216, width: 176, height: 56, content: '' },
-      { containerID: 8, containerName: 'state', xPosition: 388, yPosition: 216, width: 172, height: 56, content: '' },
+      { containerID: 6, containerName: 'temps', xPosition: 16, yPosition: 200, width: 180, height: 56, content: '' },
+      { containerID: 7, containerName: 'climate', xPosition: 204, yPosition: 200, width: 176, height: 56, content: '' },
+      { containerID: 8, containerName: 'state', xPosition: 388, yPosition: 200, width: 172, height: 56, content: '' },
     ],
     imageObject: [0, 1, 2, 3].map((i) => ({
       containerID: 9 + i,

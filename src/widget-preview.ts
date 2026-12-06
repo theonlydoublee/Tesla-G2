@@ -89,9 +89,9 @@ function expandedTexts(): TextContainerProperty[] {
     text(3, 'battery', 16, 52, 176, 56, 'Battery:\n64%'),
     text(4, 'range', 200, 52, 176, 56, 'Range:\n168 mi'),
     text(5, 'eta', 384, 52, 176, 56, 'To 80%:\n1h 40m'),
-    text(6, 'temps', 16, 216, 180, 56, 'Cabin: 68 °F\nOutside: 41 °F'),
-    text(7, 'climate', 204, 216, 176, 56, 'Climate: On\nTarget: 72 °F'),
-    text(8, 'state', 388, 216, 172, 56, 'Parked\nLocked'),
+    text(6, 'temps', 16, 200, 180, 56, 'Cabin: 68 °F\nOutside: 41 °F'),
+    text(7, 'climate', 204, 200, 176, 56, 'Climate: On\nTarget: 72 °F'),
+    text(8, 'state', 388, 200, 172, 56, 'Parked\nLocked'),
   ];
 }
 
