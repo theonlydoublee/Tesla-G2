@@ -28,6 +28,18 @@ const redirectToHosted =
   process.env.VITE_REDIRECT_TO_HOSTED === 'true' ||
   process.env.VITE_REDIRECT_TO_HOSTED === '1';
 
+/** React's production build embeds https://react.dev/errors/ for minified messages. The app never requests it. */
+function stripReactErrorDecoderUrl() {
+  return {
+    name: 'strip-react-error-decoder-url',
+    apply: 'build',
+    renderChunk(code) {
+      if (!code.includes('https://react.dev/errors/')) return null;
+      return code.replaceAll('https://react.dev/errors/', 'react-error/');
+    },
+  };
+}
+
 /** Even Hub pack resolves PNG basenames against dist root; app still fetches /icons/*.png. */
 function copyIconBasenamesToDistRoot() {
   return {
@@ -48,6 +60,7 @@ export default defineConfig({
   root: '.',
   plugins: [
     react(),
+    stripReactErrorDecoderUrl(),
     ...(redirectToHosted ? [hostedAppRedirectPlugin()] : []),
     copyIconBasenamesToDistRoot(),
   ],
