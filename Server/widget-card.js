@@ -7,8 +7,12 @@ import zlib from 'node:zlib';
 
 const MI_TO_KM = 1.609344;
 const WIDGET_ENDPOINT = 'https://even.thedevcave.xyz/api/widget';
-/** Phone poll interval. Even Hub clamps this to at least 60 seconds. */
-const WIDGET_INTERVAL_SECONDS = 600;
+/**
+ * Phone poll interval. Even Hub clamps this to at least 60 seconds.
+ * The API server also throttles Tesla vehicle_data per VIN, so this can lag
+ * behind a server interval change until the Even Hub app is updated.
+ */
+const WIDGET_INTERVAL_SECONDS = 3600;
 
 function crc(buf) {
   return zlib.crc32(buf) >>> 0;

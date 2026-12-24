@@ -46,9 +46,47 @@ db.exec(`
     vin TEXT NOT NULL,
     vehicle_json TEXT NOT NULL,
     updated_at INTEGER NOT NULL,
+    last_tesla_fetch_at INTEGER,
+    last_asleep INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (session_id, vin)
   );
 `);
+
+function migrateWidgetCacheColumns() {
+  const cols = db.prepare('PRAGMA table_info(widget_vehicle_cache)').all();
+  const names = new Set(cols.map((c) => c.name));
+  if (!names.has('last_tesla_fetch_at')) {
+    db.exec('ALTER TABLE widget_vehicle_cache ADD COLUMN last_tesla_fetch_at INTEGER');
+  }
+  if (!names.has('last_asleep')) {
+    db.exec('ALTER TABLE widget_vehicle_cache ADD COLUMN last_asleep INTEGER NOT NULL DEFAULT 0');
+  }
+}
+
+migrateWidgetCacheColumns();
+
+const DEFAULT_WIDGET_TESLA_INTERVAL_SECONDS = 3600;
+
+/** Seconds between Tesla vehicle_data calls from the widget for one VIN. */
+export function widgetTeslaIntervalSeconds() {
+  const raw = Number(process.env.WIDGET_TESLA_INTERVAL_SECONDS);
+  if (Number.isFinite(raw) && raw > 0) return raw;
+  return DEFAULT_WIDGET_TESLA_INTERVAL_SECONDS;
+}
+
+export function widgetTeslaIntervalMs() {
+  return widgetTeslaIntervalSeconds() * 1000;
+}
+
+export function isWidgetTeslaFetchFresh(lastTeslaFetchAt, now = Date.now(), intervalMs = widgetTeslaIntervalMs()) {
+  const last = Number(lastTeslaFetchAt);
+  if (!Number.isFinite(last) || last <= 0) return false;
+  return now - last < intervalMs;
+}
+
+function vinKey(vin) {
+  return String(vin).toUpperCase();
+}
 
 function createQueue() {
   let p = Promise.resolve();
@@ -122,30 +160,83 @@ export function deleteSession(sessionId) {
   return r.changes > 0;
 }
 
-/** Last successful vehicle_data payload for this session and VIN. */
-export function saveWidgetVehicle(sessionId, vin, vehicle) {
-  if (!sessionId || !vin || !vehicle || typeof vehicle !== 'object') return;
-  db.prepare(
-    `INSERT INTO widget_vehicle_cache (session_id, vin, vehicle_json, updated_at)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(session_id, vin) DO UPDATE SET
-       vehicle_json = excluded.vehicle_json,
-       updated_at = excluded.updated_at`,
-  ).run(sessionId, String(vin).toUpperCase(), JSON.stringify(vehicle), Date.now());
-}
-
-export function readWidgetVehicle(sessionId, vin) {
-  if (!sessionId || !vin) return null;
-  const row = db
-    .prepare('SELECT vehicle_json FROM widget_vehicle_cache WHERE session_id = ? AND vin = ?')
-    .get(sessionId, String(vin).toUpperCase());
-  if (!row?.vehicle_json) return null;
+function parseVehicleJson(vehicleJson) {
+  if (!vehicleJson) return null;
   try {
-    const vehicle = JSON.parse(row.vehicle_json);
+    const vehicle = JSON.parse(vehicleJson);
     return vehicle && typeof vehicle === 'object' ? vehicle : null;
   } catch {
     return null;
   }
+}
+
+function readWidgetCacheRow(sessionId, vin) {
+  if (!sessionId || !vin) return null;
+  return (
+    db
+      .prepare(
+        `SELECT vehicle_json, updated_at, last_tesla_fetch_at, last_asleep
+         FROM widget_vehicle_cache WHERE session_id = ? AND vin = ?`,
+      )
+      .get(sessionId, vinKey(vin)) ?? null
+  );
+}
+
+/** Last successful vehicle_data payload for this session and VIN. */
+export function saveWidgetVehicle(sessionId, vin, vehicle) {
+  if (!sessionId || !vin || !vehicle || typeof vehicle !== 'object') return;
+  const now = Date.now();
+  db.prepare(
+    `INSERT INTO widget_vehicle_cache (session_id, vin, vehicle_json, updated_at, last_tesla_fetch_at, last_asleep)
+     VALUES (?, ?, ?, ?, ?, 0)
+     ON CONFLICT(session_id, vin) DO UPDATE SET
+       vehicle_json = excluded.vehicle_json,
+       updated_at = excluded.updated_at,
+       last_tesla_fetch_at = excluded.last_tesla_fetch_at,
+       last_asleep = 0`,
+  ).run(sessionId, vinKey(vin), JSON.stringify(vehicle), now, now);
+}
+
+export function readWidgetVehicle(sessionId, vin) {
+  const row = readWidgetCacheRow(sessionId, vin);
+  return parseVehicleJson(row?.vehicle_json);
+}
+
+/**
+ * Last widget Tesla fetch for this session and VIN.
+ * `lastTeslaFetchAt` falls back to `updated_at` for rows saved before the fetch clock existed.
+ */
+export function readWidgetCacheState(sessionId, vin) {
+  const row = readWidgetCacheRow(sessionId, vin);
+  if (!row) return null;
+  const lastTeslaFetchAt = Number(row.last_tesla_fetch_at) || Number(row.updated_at) || 0;
+  return {
+    vehicle: parseVehicleJson(row.vehicle_json),
+    updatedAt: Number(row.updated_at) || 0,
+    lastTeslaFetchAt,
+    lastAsleep: Number(row.last_asleep) === 1,
+  };
+}
+
+/** Record that the widget reached Tesla for this VIN, even when the car is asleep or the snapshot is empty. */
+export function markWidgetTeslaFetch(sessionId, vin, asleep = false) {
+  if (!sessionId || !vin) return;
+  const now = Date.now();
+  const existing = readWidgetCacheRow(sessionId, vin);
+  db.prepare(
+    `INSERT INTO widget_vehicle_cache (session_id, vin, vehicle_json, updated_at, last_tesla_fetch_at, last_asleep)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(session_id, vin) DO UPDATE SET
+       last_tesla_fetch_at = excluded.last_tesla_fetch_at,
+       last_asleep = excluded.last_asleep`,
+  ).run(
+    sessionId,
+    vinKey(vin),
+    existing?.vehicle_json ?? '{}',
+    existing?.updated_at ?? now,
+    now,
+    asleep ? 1 : 0,
+  );
 }
 
 async function callTeslaRefresh(refreshToken) {
