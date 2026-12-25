@@ -27,7 +27,12 @@ cp .env.example .env
 # ALLOWED_ORIGIN=https://even.thedevcave.xyz
 # Optional: comma-separated extra origins when the UI is hosted elsewhere (e.g. Even Hub static pack)
 # ALLOWED_ORIGINS=http://192.168.1.10:8080
+# Widget Tesla fetch interval per VIN, in seconds. Default 3600.
+# Change this on the server to adjust timing without an Even Hub app update.
+# WIDGET_TESLA_INTERVAL_SECONDS=3600
 ```
+
+The dashboard widget asks `/api/widget` on the phone schedule. The server keeps the last Tesla `vehicle_data` time for each VIN and reuses that snapshot until `WIDGET_TESLA_INTERVAL_SECONDS` has passed, so a new interval does not need an Even Hub app update.
 
 ## Build and run
 

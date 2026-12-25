@@ -5,7 +5,8 @@
   "description": "Tesla OAuth token exchange API",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "better-sqlite3": "^12.8.0",

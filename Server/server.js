@@ -18,6 +18,10 @@ import {
   refreshAllSessionsScheduled,
   saveWidgetVehicle,
   readWidgetVehicle,
+  readWidgetCacheState,
+  markWidgetTeslaFetch,
+  isWidgetTeslaFetchFresh,
+  widgetTeslaIntervalSeconds,
 } from './tesla-sessions.js';
 import { discoverFleetRegion, normalizeFleetApiBase, DEFAULT_FLEET_API_BASE } from './tesla-region.js';
 import {
@@ -338,6 +342,37 @@ async function lookupVehicleDisplayName(fleetBase, auth, vin) {
   }
 }
 
+async function widgetCardFromVehicle({
+  source,
+  units,
+  hintedName,
+  vin,
+  asleep,
+  fleetBase,
+  auth,
+  allowTeslaNameLookup,
+}) {
+  let name = explicitWidgetName(source, hintedName);
+  if (!name && allowTeslaNameLookup) name = await lookupVehicleDisplayName(fleetBase, auth, vin);
+  if (!name) name = fallbackWidgetName(source, vin);
+  if (asleep) return widgetResponseWhenAsleep(source, units, name);
+  return buildWidgetResponse(source, units, name);
+}
+
+function cachedWidgetCard(session, vin) {
+  const state = readWidgetCacheState(session, vin);
+  if (!state || !isWidgetTeslaFetchFresh(state.lastTeslaFetchAt)) return null;
+  const source = state.vehicle;
+  const asleep = state.lastAsleep || !isLiveVehicleSnapshot(source);
+  return { source, asleep };
+}
+
+const widgetTeslaInflight = new Map();
+
+function widgetTeslaLockKey(session, vin) {
+  return `${session}:${vin}`;
+}
+
 /** Dashboard widget. The phone app calls this with the saved session and VIN. */
 app.get('/api/widget', async (req, res) => {
   const session = String(req.query.session ?? '');
@@ -356,32 +391,111 @@ app.get('/api/widget', async (req, res) => {
     const status = e.status === 401 || e.code === 'INVALID_SESSION' ? 401 : 502;
     return res.status(status).json({ error: 'Session error' });
   }
+
+  const cached = cachedWidgetCard(session, vin);
+  if (cached) {
+    return res.json(
+      await widgetCardFromVehicle({
+        source: cached.source,
+        units,
+        hintedName,
+        vin,
+        asleep: cached.asleep,
+        fleetBase,
+        auth,
+        allowTeslaNameLookup: false,
+      }),
+    );
+  }
+
+  const lockKey = widgetTeslaLockKey(session, vin);
+  let fetchPromise = widgetTeslaInflight.get(lockKey);
+  if (!fetchPromise) {
+    fetchPromise = (async () => {
+      const response = await fetch(`${fleetBase}/api/1/vehicles/${vin}/vehicle_data`, {
+        headers: { Authorization: auth },
+      });
+      const data = await response.json().catch(() => ({}));
+      return { response, data };
+    })();
+    widgetTeslaInflight.set(lockKey, fetchPromise);
+  }
+
   try {
-    const response = await fetch(`${fleetBase}/api/1/vehicles/${vin}/vehicle_data`, {
-      headers: { Authorization: auth },
-    });
-    const data = await response.json().catch(() => ({}));
+    const { response, data } = await fetchPromise;
     const incoming = data?.response ?? data;
     const asleep = vehicleDataSuggestsAsleep(response.status, data);
     const liveIncoming = isLiveVehicleSnapshot(incoming);
     if (liveIncoming && (response.ok || asleep)) saveWidgetVehicle(session, vin, incoming);
     if (response.ok && liveIncoming && !asleep) {
-      let name = explicitWidgetName(incoming, hintedName);
-      if (!name) name = await lookupVehicleDisplayName(fleetBase, auth, vin);
-      if (!name) name = fallbackWidgetName(incoming, vin);
-      return res.json(buildWidgetResponse(incoming, units, name));
+      markWidgetTeslaFetch(session, vin, false);
+      return res.json(
+        await widgetCardFromVehicle({
+          source: incoming,
+          units,
+          hintedName,
+          vin,
+          asleep: false,
+          fleetBase,
+          auth,
+          allowTeslaNameLookup: true,
+        }),
+      );
     }
     if (asleep || (response.ok && !liveIncoming)) {
+      markWidgetTeslaFetch(session, vin, true);
       const source = liveIncoming ? incoming : readWidgetVehicle(session, vin);
-      let name = explicitWidgetName(source, hintedName);
-      if (!name) name = await lookupVehicleDisplayName(fleetBase, auth, vin);
-      if (!name) name = fallbackWidgetName(source, vin);
-      return res.json(widgetResponseWhenAsleep(source, units, name));
+      return res.json(
+        await widgetCardFromVehicle({
+          source,
+          units,
+          hintedName,
+          vin,
+          asleep: true,
+          fleetBase,
+          auth,
+          allowTeslaNameLookup: true,
+        }),
+      );
+    }
+    const stale = readWidgetCacheState(session, vin);
+    if (stale?.vehicle) {
+      markWidgetTeslaFetch(session, vin, stale.lastAsleep);
+      return res.json(
+        await widgetCardFromVehicle({
+          source: stale.vehicle,
+          units,
+          hintedName,
+          vin,
+          asleep: stale.lastAsleep || !isLiveVehicleSnapshot(stale.vehicle),
+          fleetBase,
+          auth,
+          allowTeslaNameLookup: false,
+        }),
+      );
     }
     return res.status(response.status).json({ error: 'Vehicle data failed' });
   } catch (err) {
     console.error('Widget vehicle data error:', err);
+    const stale = readWidgetCacheState(session, vin);
+    if (stale?.vehicle) {
+      markWidgetTeslaFetch(session, vin, stale.lastAsleep);
+      return res.json(
+        await widgetCardFromVehicle({
+          source: stale.vehicle,
+          units,
+          hintedName,
+          vin,
+          asleep: stale.lastAsleep || !isLiveVehicleSnapshot(stale.vehicle),
+          fleetBase,
+          auth,
+          allowTeslaNameLookup: false,
+        }),
+      );
+    }
     return res.status(502).json({ error: 'Vehicle data failed' });
+  } finally {
+    if (widgetTeslaInflight.get(lockKey) === fetchPromise) widgetTeslaInflight.delete(lockKey);
   }
 });
 
@@ -394,16 +508,21 @@ app.get('*', (req, res) => {
   }
 });
 
-const cronOptions = process.env.TZ ? { timezone: process.env.TZ } : {};
-cron.schedule(
-  '0 3 * * *',
-  () => {
-    refreshAllSessionsScheduled().catch((err) => console.error('[tesla-sessions] Cron:', err));
-  },
-  cronOptions,
-);
+export { app };
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Tesla auth API listening on port ${PORT}`);
-  console.log('[tesla-sessions] Daily session refresh scheduled at 03:00 (server local time, or TZ if set)');
-});
+if (process.env.TESLA_AUTH_API_LISTEN !== '0') {
+  const cronOptions = process.env.TZ ? { timezone: process.env.TZ } : {};
+  cron.schedule(
+    '0 3 * * *',
+    () => {
+      refreshAllSessionsScheduled().catch((err) => console.error('[tesla-sessions] Cron:', err));
+    },
+    cronOptions,
+  );
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Tesla auth API listening on port ${PORT}`);
+    console.log('[tesla-sessions] Daily session refresh scheduled at 03:00 (server local time, or TZ if set)');
+    console.log(`[widget] Tesla vehicle_data interval is ${widgetTeslaIntervalSeconds()}s per VIN`);
+  });
+}
