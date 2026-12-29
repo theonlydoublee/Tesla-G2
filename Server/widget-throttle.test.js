@@ -12,13 +12,13 @@ const vin = '5YJYGDEE0LF000001';
 const otherVin = '5YJ3E1EA0KF000002';
 const sessionHint = '11111111-1111-1111-1111-111111111111';
 
-test('widget manifest asks the phone for data every hour', () => {
+test('widget manifest asks the phone for data every two hours', () => {
   const manifest = widgetManifest({});
-  assert.equal(manifest.interval.seconds, 3600);
-  assert.equal(manifest.data.interval, 3600);
+  assert.equal(manifest.interval.seconds, 7200);
+  assert.equal(manifest.data.interval, 7200);
 });
 
-test('Tesla widget interval defaults to one hour and can be changed on the server', async () => {
+test('Tesla widget interval defaults to two hours and can be changed on the server', async () => {
   const {
     widgetTeslaIntervalSeconds,
     isWidgetTeslaFetchFresh,
@@ -29,7 +29,7 @@ test('Tesla widget interval defaults to one hour and can be changed on the serve
   } = await import('./tesla-sessions.js');
 
   delete process.env.WIDGET_TESLA_INTERVAL_SECONDS;
-  assert.equal(widgetTeslaIntervalSeconds(), 3600);
+  assert.equal(widgetTeslaIntervalSeconds(), 7200);
 
   process.env.WIDGET_TESLA_INTERVAL_SECONDS = '900';
   assert.equal(widgetTeslaIntervalSeconds(), 900);
