@@ -12,7 +12,7 @@ const WIDGET_ENDPOINT = 'https://even.thedevcave.xyz/api/widget';
  * The API server also throttles Tesla vehicle_data per VIN, so this can lag
  * behind a server interval change until the Even Hub app is updated.
  */
-const WIDGET_INTERVAL_SECONDS = 3600;
+const WIDGET_INTERVAL_SECONDS = 7200;
 
 function crc(buf) {
   return zlib.crc32(buf) >>> 0;

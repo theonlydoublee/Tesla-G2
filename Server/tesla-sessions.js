@@ -65,7 +65,7 @@ function migrateWidgetCacheColumns() {
 
 migrateWidgetCacheColumns();
 
-const DEFAULT_WIDGET_TESLA_INTERVAL_SECONDS = 3600;
+const DEFAULT_WIDGET_TESLA_INTERVAL_SECONDS = 7200;
 
 /** Seconds between Tesla vehicle_data calls from the widget for one VIN. */
 export function widgetTeslaIntervalSeconds() {

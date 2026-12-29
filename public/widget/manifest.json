@@ -31,10 +31,10 @@
     }
   },
   "interval": {
-    "seconds": 3600
+    "seconds": 7200
   },
   "data": {
-    "interval": 3600,
+    "interval": 7200,
     "endpoint": "https://even.thedevcave.xyz/api/widget",
     "request": {
       "method": "GET",
