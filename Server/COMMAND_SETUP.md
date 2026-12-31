@@ -25,13 +25,23 @@ openssl ec -in private_key.pem -pubout -out public_key.pem
 
 ## 2. Register Public Key with Tesla
 
+Tesla requires partner registration in **each** Fleet region. North America registration is not enough for UK or other Europe vehicles. Virtual-key pairing in an unregistered region fails with “This third party isn't registered with Tesla.”
+
 1. Host your public key at:
    ```
    https://even.thedevcave.xyz/.well-known/appspecific/com.tesla.3p.public-key.pem
    ```
-2. Call Tesla Partner API register endpoint with your domain. See:
+   Keep that PEM available. Tesla reads it during registration and later key pairing.
+2. Get a partner token (`client_credentials`) for each region, using that region's Fleet API URL as `audience`:
+   - North America: `https://fleet-api.prd.na.vn.cloud.tesla.com`
+   - Europe: `https://fleet-api.prd.eu.vn.cloud.tesla.com`
+3. Register domain `even.thedevcave.xyz` with `POST /api/1/partner_accounts` on **both** hosts. Leave an existing regional registration in place when adding the other region.
+4. Confirm each region with `GET /api/1/partner_accounts/public_key?domain=even.thedevcave.xyz`. The returned public key must match the hosted PEM.
+
+See:
    - [Tesla Partner Endpoints - Register](https://developer.tesla.com/docs/fleet-api/endpoints/partner-endpoints#register)
    - [Tesla Virtual Keys Developer Guide](https://developer.tesla.com/docs/fleet-api/virtual-keys/developer-guide)
+   - [Regions and Countries](https://developer.tesla.com/docs/fleet-api/getting-started/regions-countries)
 
 ## 3. Run Tesla HTTP Proxy (Docker)
 
@@ -95,7 +105,7 @@ TESLA_COMMAND_PROXY_URL=https://your-proxy-host:4443
 
 Each user must add your app's key to their vehicle:
 
-1. Provide them the link: `https://tesla.com/_ak/even.thedevcave.xyz`
+1. Provide them the link: `https://www.tesla.com/_ak/even.thedevcave.xyz`
 2. They open it in the Tesla mobile app
 3. They approve adding the key to the vehicle
 4. The vehicle must be online and paired with the phone
